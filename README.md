@@ -57,7 +57,7 @@ Logging Fastify built-in logger
  • ✅ Support Ticket System
  • ✅ Swagger Documentation: /docs
 
-⸻
+
 
 ⚙️ Environment Setup
 
@@ -77,7 +77,6 @@ For Render deployment, use the Render-provided DATABASE_URL:
 
 postgresql://postgres:<render-password>@<render-host>:5432/dhya_farms_db
 
-⸻
 
 🧪 Local Development
 
@@ -93,7 +92,6 @@ Initialize DB (Local Only)
 
 npx prisma db push
 
-⸻
 
 🐳 Dockerized Build (For Render)
 
@@ -115,7 +113,6 @@ RUN npx prisma generate
 EXPOSE 3000
 CMD ["node", "server.js"]
 
-⸻
 
 🌐 Deployment on Render
 
@@ -127,7 +124,6 @@ CMD ["node", "server.js"]
 
 await fastify.listen({ port: process.env.PORT || 3000, host: '0.0.0.0' })
 
-⸻
 
 🔒 Auth & Usage
 
@@ -151,13 +147,13 @@ POST /auth/login
 
 Use the returned token as Bearer Auth for all protected routes.
 
-⸻
+
 
 🧪 Swagger
  • Access at /docs
  • Uses bearerAuth globally
 
-⸻
+
 
 📦 API Modules
 
@@ -169,7 +165,7 @@ Pond routes/pond.js /ponds
 Device routes/device.js /devices, /devices/available
 Sensor routes/sensor.js /sensor-data/latest
 Support routes/support.js /support-tickets
-⸻
+
 
 ✅ Contribution
 
@@ -187,12 +183,4 @@ npx prisma generate
 
 npx prisma db push
 
-⸻
 
-📄 License
-
-This project is licensed under the MIT License.
-
-⸻
-
-Let me know if you want a seed.ts doc, DB schema breakdown, or frontend integration flow next!
