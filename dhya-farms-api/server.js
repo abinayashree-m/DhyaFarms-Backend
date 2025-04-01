@@ -28,8 +28,7 @@ const fastify = Fastify({
 
 // ✅ Enable CORS for frontend origin
 await fastify.register(cors, {
-  origin: 'http://localhost:5173',
-  credentials: true,
+  origin: ['http://localhost:5173', 'https://dhya-farms-front-end.vercel.app'],  credentials: true,
 });
 
 // ✅ Register plugins
