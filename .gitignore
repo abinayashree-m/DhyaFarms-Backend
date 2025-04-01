@@ -1,0 +1,36 @@
+# Node.js dependencies
+dhya-farms-api/node_modules/
+
+# Local environment variables
+dhya-farms-api/.env
+
+# Prisma migration lock files
+dhya-farms-api/prisma/migrations/**/migration_lock.toml
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Docker-related
+**/Dockerfile
+.dockerignore
+
+# Ignore compiled output (just in case)
+dist/
+build/
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Optional: IDE-specific files
+.vscode/
+.idea/
+*.swp
+
+# Ignore any backup or temp files
+*~
+*.bak
+*.tmp

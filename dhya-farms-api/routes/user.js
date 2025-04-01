@@ -1,0 +1,42 @@
+// routes/user.js
+import fp from 'fastify-plugin';
+import prisma from '../prisma.js';
+
+async function userRoutes(fastify, options) {
+  fastify.get('/users', {
+    schema: {
+      tags: ['User'],
+      summary: 'List all users',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              email: { type: 'string' },
+              tenantId: { type: 'string' },
+              createdAt: { type: 'string', format: 'date-time' },
+            },
+          },
+        },
+      },
+    },
+    handler: async () => {
+      const users = await prisma.user.findMany({
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          tenantId: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      return users;
+    },
+  });
+}
+
+export default fp(userRoutes);

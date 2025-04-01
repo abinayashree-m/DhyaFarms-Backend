@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  tenantId  String? // Refers to farm.id
+  createdAt DateTime @default(now())
+
+  farm       Farm?  @relation("UserFarm", fields: [tenantId], references: [id])
+  ownedFarms Farm[] @relation("OwnedFarms")
+
+  devices Device[] // ✅ <-- This is the missing opposite relation
+}
+
+model Farm {
+  id        String   @id @default(uuid())
+  name      String
+  location  String?
+  ownerId   String // Owner is a User
+  createdAt DateTime @default(now())
+
+  // Relation to owner
+  owner User @relation("OwnedFarms", fields: [ownerId], references: [id])
+
+  // All ponds in the farm
+  ponds Pond[]
+
+  // All users assigned to this farm
+  users User[] @relation("UserFarm")
+}
+
+model Pond {
+  id        String   @id @default(uuid())
+  name      String
+  farmId    String
+  createdAt DateTime @default(now())
+
+  // Belongs to a farm
+  farm Farm @relation(fields: [farmId], references: [id])
+
+  // Devices in the pond
+  devices Device[]
+}
+
+model Device {
+  id        String   @id @default(uuid())
+  deviceId  String   @unique
+  type      String
+  location  String?
+  status    String   @default("active")
+  createdAt DateTime @default(now())
+
+  pondId String?
+  pond   Pond?   @relation(fields: [pondId], references: [id])
+
+  userId String? // ✅ make optional
+  user   User?   @relation(fields: [userId], references: [id]) // ✅ make optional
+}
+
+model SensorData {
+  id         String   @id @default(uuid())
+  deviceId   String
+  topic      String
+  payload    Json
+  recordedAt DateTime @default(now())
+  do         Float
+  ph         Float
+  temp       Float
+}
+
+model SupportTicket {
+  id            String   @id @default(uuid())
+  deviceId      String
+  issue         String
+  screenshotUrl String?
+  severity      String   @default("low")
+  createdAt     DateTime @default(now())
+}
