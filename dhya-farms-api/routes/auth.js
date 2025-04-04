@@ -1,4 +1,3 @@
-// routes/auth.js
 import fp from 'fastify-plugin';
 import bcrypt from 'bcrypt';
 import prisma from '../prisma.js';
@@ -55,20 +54,22 @@ async function authRoutes(fastify, options) {
           return reply.status(400).send({ error: 'User already exists' });
         }
 
-        // 2️⃣ Create user (initially without tenantId)
+        // 2️⃣ Create user (without tenantId)
         const hashedPassword = await bcrypt.hash(password, 10);
         const user = await prisma.user.create({
           data: {
             name,
             email,
             password: hashedPassword,
+            apiKey: `dhya-${uuidv4()}`, // ✅ Auto-generated API key
           },
         });
 
         // 3️⃣ Create farm with user as owner
+        const farmId = `farm_${uuidv4().split('-')[0]}`;
         const farm = await prisma.farm.create({
           data: {
-            id: `farm_${uuidv4().split('-')[0]}`,
+            id: farmId,
             name: farmName,
             location: '',
             ownerId: user.id,
@@ -81,7 +82,7 @@ async function authRoutes(fastify, options) {
           data: { tenantId: farm.id },
         });
 
-        // 5️⃣ Generate JWT token
+        // 5️⃣ Generate JWT
         const token = fastify.jwt.sign({
           id: updatedUser.id,
           email: updatedUser.email,
@@ -118,7 +119,7 @@ async function authRoutes(fastify, options) {
         },
         example: {
           email: 'admin@dhya.in',
-          password: 'admin@123',
+          password: 'dhya@123',
         },
       },
       response: {

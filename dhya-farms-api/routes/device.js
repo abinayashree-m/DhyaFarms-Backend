@@ -9,56 +9,111 @@ async function deviceRoutes(fastify, options) {
       summary: 'Get all devices',
     },
     handler: async () => {
-      return prisma.device.findMany({ orderBy: { createdAt: 'desc' } });
+      return prisma.device.findMany({
+        orderBy: { createdAt: 'desc' },
+      });
     },
   });
 
-  // ✅ GET available devices from sensor data (not yet registered)
- // ✅ Get devices that are registered but not yet assigned to any pond
-fastify.get('/devices/available', {
-  preHandler: [fastify.authenticate], // extract user from JWT
-  schema: {
-    tags: ['Device'],
-    summary: 'Get unassigned devices for current user',
-    response: {
-      200: {
-        type: 'array',
-        items: {
+  // ✅ GET devices with lastSeen info
+  fastify.get('/devices-with-lastseen', {
+    schema: {
+      tags: ['Device'],
+      summary: 'Get all devices with last seen timestamps',
+      response: {
+        200: {
           type: 'object',
           properties: {
-            id: { type: 'string' },
-            deviceId: { type: 'string' },
+            success: { type: 'boolean' },
+            data: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  deviceId: { type: 'string' },
+                  type: { type: 'string' },
+                  status: { type: 'string' },
+                  pondId: { type: 'string', nullable: true },
+                  lastSeen: { type: 'string', format: 'date-time', nullable: true },
+                  lastData: { type: 'object', nullable: true }, // ✅ show live payload
+                },
+              },
+            },
           },
         },
       },
     },
-  },
-  handler: async (request) => {
-    const userId = request.user.id;
+    handler: async () => {
+      const devices = await prisma.device.findMany({
+        include: {
+          LastSeen: true,
+        },
+        orderBy: {
+          createdAt: 'desc',
+        },
+      });
 
-    const availableDevices = await prisma.device.findMany({
-      where: {
-        pondId: null,
-        OR: [
-          { userId: request.user.id },
-          { userId: null }, // <-- allow mqtt-created devices
-        ],
+      const formatted = devices.map((d) => ({
+        deviceId: d.deviceId,
+        type: d.type,
+        status: d.status,
+        pondId: d.pondId,
+        lastSeen: d.LastSeen?.lastSeen || null,
+        lastData: d.LastSeen?.lastData || null,  // ✅ add this
+      }));
+
+      return {
+        success: true,
+        data: formatted,
+      };
+    },
+  });
+
+  // ✅ GET unassigned devices
+  fastify.get('/devices/available', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['Device'],
+      summary: 'Get unassigned devices for current user',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              deviceId: { type: 'string' },
+            },
+          },
+        },
       },
-      select: {
-        id: true,
-        deviceId: true,
-      },
-    });
+    },
+    handler: async (request) => {
+      const userId = request.user.id;
 
-    return availableDevices;
-  },
-});
+      const availableDevices = await prisma.device.findMany({
+        where: {
+          pondId: null,
+          OR: [
+            { userId },
+            { userId: null },
+          ],
+        },
+        select: {
+          id: true,
+          deviceId: true,
+        },
+      });
 
-  // ✅ POST register device
+      return availableDevices;
+    },
+  });
+
+  // ✅ Register or update a device
   fastify.post('/devices', {
     schema: {
       tags: ['Device'],
-      summary: 'Register new device',
+      summary: 'Register new device or update existing one',
       body: {
         type: 'object',
         required: ['deviceId', 'type', 'pondId', 'userId'],
@@ -74,42 +129,27 @@ fastify.get('/devices/available', {
     },
     handler: async (request, reply) => {
       const { deviceId, type, location, pondId, userId, status } = request.body;
-    
+
       try {
         const existingDevice = await prisma.device.findUnique({
           where: { deviceId },
         });
-    
+
         if (existingDevice) {
-          // 🔄 Update existing device (e.g., from MQTT provisioned)
           const updatedDevice = await prisma.device.update({
             where: { deviceId },
-            data: {
-              type,
-              location,
-              pondId,
-              userId,
-              status,
-            },
+            data: { type, location, pondId, userId, status },
           });
           return reply.code(200).send(updatedDevice);
         }
-    
-        // ➕ Create new device
+
         const newDevice = await prisma.device.create({
-          data: {
-            deviceId,
-            type,
-            location,
-            pondId,
-            userId,
-            status,
-          },
+          data: { deviceId, type, location, pondId, userId, status },
         });
-    
+
         reply.code(201).send(newDevice);
       } catch (error) {
-        console.error('❌ Device create/update failed:', error);
+        console.error('❌ Device registration failed:', error);
         reply.code(500).send({ error: 'Failed to register device', details: error.message });
       }
     },

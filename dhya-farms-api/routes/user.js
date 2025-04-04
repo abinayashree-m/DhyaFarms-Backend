@@ -1,8 +1,33 @@
-// routes/user.js
+// File: routes/user.js
 import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
 async function userRoutes(fastify, options) {
+  // 🔐 Get My API Key (authenticated route)
+  fastify.get('/users/me/api-key', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['User'],
+      summary: 'Get current user API key',
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            apiKey: { type: 'string' },
+          },
+        },
+      },
+    },
+    handler: async (req) => {
+      const user = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        select: { apiKey: true },
+      });
+      return { apiKey: user?.apiKey ?? null };
+    },
+  });
+
+  // 👤 Get all users (admin/debug)
   fastify.get('/users', {
     schema: {
       tags: ['User'],

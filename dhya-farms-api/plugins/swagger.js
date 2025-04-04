@@ -1,4 +1,3 @@
-// plugins/swagger.js
 import fp from 'fastify-plugin';
 import fastifySwagger from '@fastify/swagger';
 import fastifySwaggerUI from '@fastify/swagger-ui';
@@ -37,6 +36,11 @@ async function swaggerPlugin(fastify, opts) {
       docExpansion: 'list',
     },
     staticCSP: true,
+  });
+
+  fastify.ready(err => {
+    if (err) throw err;
+    fastify.swagger(); // ✅ ensures generation before docs route
   });
 }
 
