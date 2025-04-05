@@ -2,7 +2,7 @@ import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
 async function pondRoutes(fastify, options) {
-  // 🟢 Get all ponds (with optional farmId override)
+  // 🟢 GET all ponds with optional farmId filter
   fastify.get('/ponds', {
     schema: {
       tags: ['Pond'],
@@ -12,41 +12,6 @@ async function pondRoutes(fastify, options) {
         type: 'object',
         properties: {
           farmId: { type: 'string' },
-        },
-      },
-      response: {
-        200: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id: { type: 'string' },
-              name: { type: 'string' },
-              farmId: { type: 'string' },
-              createdAt: { type: 'string', format: 'date-time' },
-              devices: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    id: { type: 'string' },
-                    deviceId: { type: 'string' },
-                    type: { type: 'string' },
-                    status: { type: 'string' },
-                  },
-                },
-              },
-              sensorSummary: {
-                type: 'object',
-                nullable: true,
-                properties: {
-                  avgDO: { type: 'number', nullable: true },
-                  avgTemp: { type: 'number', nullable: true },
-                  avgPH: { type: 'number', nullable: true },
-                },
-              },
-            },
-          },
         },
       },
     },
@@ -68,14 +33,24 @@ async function pondRoutes(fastify, options) {
         },
       });
 
+      // Build sensor summary per pond
       const response = await Promise.all(
         ponds.map(async (pond) => {
-          const deviceIds = pond.devices.map((d) => d.deviceId);
-          if (deviceIds.length === 0) return { ...pond, sensorSummary: null };
+          const aqisDeviceIds = pond.devices
+            .filter((d) => d.type === 'aqis')
+            .map((d) => d.deviceId);
 
-          const sensorData = await prisma.sensorData.findMany({
-            where: { deviceId: { in: deviceIds } },
-            orderBy: { recordedAt: 'desc' },
+          if (aqisDeviceIds.length === 0) {
+            return { ...pond, sensorSummary: null };
+          }
+
+          // Fetch recent 30 AQIS logs for all pond devices
+          const aqisLogs = await prisma.aQISLog.findMany({
+            where: {
+              deviceId: { in: aqisDeviceIds },
+              pondId: pond.id,
+            },
+            orderBy: { timestamp: 'desc' },
             take: 30,
           });
 
@@ -85,9 +60,9 @@ async function pondRoutes(fastify, options) {
           return {
             ...pond,
             sensorSummary: {
-              avgDO: avg(sensorData.map((d) => d.do)),
-              avgTemp: avg(sensorData.map((d) => d.temp)),
-              avgPH: avg(sensorData.map((d) => d.ph)),
+              avgDO: avg(aqisLogs.map((d) => d.do_mg_l)),
+              avgTemp: avg(aqisLogs.map((d) => d.temp_c)),
+              avgPH: avg(aqisLogs.map((d) => d.ph)),
             },
           };
         })
@@ -97,47 +72,46 @@ async function pondRoutes(fastify, options) {
     },
   });
 
-  // 🟢 Create new pond (auto-linked to user's farm)
- // 🟢 Create new pond under specific farm
-fastify.post('/ponds', {
-  schema: {
-    tags: ['Pond'],
-    summary: 'Create a new pond under selected farm',
-    security: [{ bearerAuth: [] }],
-    body: {
-      type: 'object',
-      required: ['name', 'farmId'],
-      properties: {
-        name: { type: 'string' },
-        farmId: { type: 'string' }, // 👈 allow farmId from frontend
-      }
-    },
-    response: {
-      201: {
+  // 🟢 Create new pond
+  fastify.post('/ponds', {
+    schema: {
+      tags: ['Pond'],
+      summary: 'Create a new pond under selected farm',
+      security: [{ bearerAuth: [] }],
+      body: {
         type: 'object',
+        required: ['name', 'farmId'],
         properties: {
-          id: { type: 'string' },
           name: { type: 'string' },
           farmId: { type: 'string' },
-          createdAt: { type: 'string', format: 'date-time' }
-        }
-      }
-    }
-  },
-  preHandler: [fastify.authenticate],
-  handler: async (req, reply) => {
-    const { name, farmId } = req.body;
+        },
+      },
+      response: {
+        201: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            name: { type: 'string' },
+            farmId: { type: 'string' },
+            createdAt: { type: 'string', format: 'date-time' },
+          },
+        },
+      },
+    },
+    preHandler: [fastify.authenticate],
+    handler: async (req, reply) => {
+      const { name, farmId } = req.body;
 
-    const pond = await prisma.pond.create({
-      data: {
-        name,
-        farmId, // ✅ Use the provided farmId instead of JWT's tenantId
-      }
-    });
+      const pond = await prisma.pond.create({
+        data: {
+          name,
+          farmId,
+        },
+      });
 
-    reply.code(201).send(pond);
-  }
-});
+      reply.code(201).send(pond);
+    },
+  });
 }
 
 export default fp(pondRoutes);
