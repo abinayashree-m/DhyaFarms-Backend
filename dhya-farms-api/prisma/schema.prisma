@@ -8,34 +8,50 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(uuid())
-  name      String
-  email     String   @unique
-  password  String
-  tenantId  String? // Refers to farm.id
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  password   String
+  tenantId   String?
+  apiKey     String?  @unique
+  devices    Device[]
+  status     String
+  phone  String
+  ownedFarms Farm[]   @relation("OwnedFarms")
+  farm       Farm?    @relation("UserFarm", fields: [tenantId], references: [id])
+  address   Address[] 
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
+}
 
-  farm       Farm?  @relation("UserFarm", fields: [tenantId], references: [id])
-  ownedFarms Farm[] @relation("OwnedFarms")
-
-  devices Device[] // ✅ <-- This is the missing opposite relation
+model Address{
+  id Int @id @default(autoincrement())
+  address String
+  city String
+  state String
+  country String
+  pincode String
+  userid  String 
+  user User @relation(fields: [userid], references: [id])
+  farmid  String
+  farm Farm @relation(fields: [farmid], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
 }
 
 model Farm {
   id        String   @id @default(uuid())
   name      String
   location  String?
-  ownerId   String // Owner is a User
+  ownerId   String
   createdAt DateTime @default(now())
-
-  // Relation to owner
-  owner User @relation("OwnedFarms", fields: [ownerId], references: [id])
-
-  // All ponds in the farm
-  ponds Pond[]
-
-  // All users assigned to this farm
-  users User[] @relation("UserFarm")
+  owner     User     @relation("OwnedFarms", fields: [ownerId], references: [id])
+  Hub       Hub[]
+  ponds     Pond[]
+  users     User[]   @relation("UserFarm")
+  address   Addess
 }
 
 model Pond {
@@ -43,45 +59,203 @@ model Pond {
   name      String
   farmId    String
   createdAt DateTime @default(now())
-
-  // Belongs to a farm
-  farm Farm @relation(fields: [farmId], references: [id])
-
-  // Devices in the pond
-  devices Device[]
+  devices   Device[]
+  farm      Farm     @relation(fields: [farmId], references: [id])
 }
 
 model Device {
-  id        String   @id @default(uuid())
-  deviceId  String   @unique
-  type      String
-  location  String?
-  status    String   @default("active")
+  id              String           @id @default(uuid())
+  deviceId        String           @unique
+  type            String
+  location        String?
+  status          String           @default("active")
+  createdAt       DateTime         @default(now())
+  pondId          String?
+  userId          String?
+  firmwareVersion String?
+  lastSyncedAt    DateTime?
+  AQISLog         AQISLog[]
+  pond            Pond?            @relation(fields: [pondId], references: [id])
+  user            User?            @relation(fields: [userId], references: [id])
+  DeviceMetric    DeviceMetric[]
+  DroneAIInsight  DroneAIInsight[]
+  DroneSensorLog  DroneSensorLog[]
+  LastSeen        LastSeen?
+  WeatherLog      WeatherLog[]
+}
+
+model AQISLog {
+  id                   String   @id
+  deviceId             String
+  timestamp            DateTime
+  pondId               String
+  do_mg_l              Float
+  temp_c               Float
+  ph                   Float
+  ammonia              Float
+  nitrite              Float
+  nitrate              Float
+  salinity             Float
+  turbidity            Float
+  tds                  Float
+  orp                  Float
+  chlorine             Float
+  water_level          Float
+  battery_level        Int
+  signal_strength      Int
+  location_coordinates Json
+  isLive               Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  Device               Device   @relation(fields: [deviceId], references: [deviceId])
+
+  @@index([deviceId, timestamp])
+}
+
+model DeviceAlert {
+  id        String   @id
+  deviceId  String
+  message   String
   createdAt DateTime @default(now())
 
-  pondId String?
-  pond   Pond?   @relation(fields: [pondId], references: [id])
-
-  userId String? // ✅ make optional
-  user   User?   @relation(fields: [userId], references: [id]) // ✅ make optional
+  @@index([deviceId, createdAt])
 }
 
-model SensorData {
-  id         String   @id @default(uuid())
+model DeviceMetric {
+  id           String   @id
+  deviceId     String
+  timestamp    DateTime
+  messageCount Int
+  Device       Device   @relation(fields: [deviceId], references: [deviceId])
+
+  @@index([deviceId, timestamp])
+}
+
+model DroneAIInsight {
+  id                             String   @id
+  deviceId                       String
+  timestamp                      DateTime
+  pondId                         String
+  frame_id                       String
+  snapshot_url                   String
+  video_url                      String?
+  infrared_image_url             String?
+  fish_count_estimate            Int
+  fish_size_min_cm               Float
+  fish_size_max_cm               Float
+  fish_size_avg_cm               Float
+  fish_health_anomalies_detected Boolean
+  dead_fish_detected             Boolean
+  feed_leftover_detected         Boolean
+  algae_bloom_detected           Boolean
+  cage_net_damage_detected       Boolean
+  sludge_accumulation_level      String
+  sediment_clarity               String
+  water_visibility_depth_m       Float
+  model_version                  String
+  processing_duration_ms         Int
+  source                         String
+  fish_health_confidence         Float
+  dead_fish_confidence           Float
+  net_damage_confidence          Float
+  bounding_boxes                 Json
+  createdAt                      DateTime @default(now())
+  Device                         Device   @relation(fields: [deviceId], references: [deviceId])
+
+  @@index([deviceId, timestamp])
+}
+
+model DroneSensorLog {
+  id                     String   @id
+  deviceId               String
+  timestamp              DateTime
+  pondId                 String
+  depth_m                Float
+  speed_mps              Float
+  temperature_c          Float
+  battery_level          Int
+  signal_strength_lora   Int
+  imu_heading            Float
+  imu_yaw                Float
+  imu_pitch              Float
+  imu_roll               Float
+  solar_voltage          Float
+  battery_voltage        Float
+  charge_percent         Int
+  video_type             String
+  rx_device              String
+  video_status           String
+  frame_id               String
+  firmware_buoy_version  String
+  firmware_drone_version String
+  status                 String
+  isLive                 Boolean  @default(false)
+  createdAt              DateTime @default(now())
+  Device                 Device   @relation(fields: [deviceId], references: [deviceId])
+
+  @@index([deviceId, timestamp])
+}
+
+model Hub {
+  id            String    @id
+  hubCode       String    @unique
+  apiKey        String    @unique
+  version       String?
+  ipAddress     String?
+  metadata      Json?
+  registered    Boolean   @default(false)
+  lastHeartbeat DateTime?
+  lastMetrics   Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime
+  farmId        String
+  Farm          Farm      @relation(fields: [farmId], references: [id])
+}
+
+model LastSeen {
+  id        String   @id
+  deviceId  String   @unique
+  lastSeen  DateTime
+  updatedAt DateTime
+  Device    Device   @relation(fields: [deviceId], references: [deviceId])
+}
+
+model RawLog {
+  id         Int      @id @default(autoincrement())
+  topic      String
   deviceId   String
+  rawPayload Json
+  timestamp  DateTime @default(now())
+}
+
+model UnknownDeviceLog {
+  id         String   @id
+  deviceId   String
+  deviceType String?
   topic      String
   payload    Json
-  recordedAt DateTime @default(now())
-  do         Float
-  ph         Float
-  temp       Float
+  createdAt  DateTime @default(now())
 }
 
-model SupportTicket {
-  id            String   @id @default(uuid())
-  deviceId      String
-  issue         String
-  screenshotUrl String?
-  severity      String   @default("low")
-  createdAt     DateTime @default(now())
+model WeatherLog {
+  id                   String   @id
+  deviceId             String
+  timestamp            DateTime
+  farmId               String
+  air_temp_c           Float
+  humidity_percent     Float
+  wind_speed_mps       Float
+  wind_direction_deg   Float
+  solar_rotation_deg   Float
+  uvi_index            Int
+  light_intensity_lux  Float
+  baro_pressure_hpa    Float
+  rainfall_mm          Float
+  battery_level        Int
+  signal_strength      Int
+  location_coordinates Json
+  isLive               Boolean  @default(false)
+  createdAt            DateTime @default(now())
+  Device               Device   @relation(fields: [deviceId], references: [deviceId])
+
+  @@index([deviceId, timestamp])
 }

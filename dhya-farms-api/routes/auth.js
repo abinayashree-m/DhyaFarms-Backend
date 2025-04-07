@@ -5,6 +5,98 @@ import prisma from '../prisma.js';
 import { v4 as uuidv4 } from 'uuid';
 
 async function authRoutes(fastify, options) {
+
+
+  fastify.post('/auth/register-req', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'New user Registration Request (Farmer onboarding)',
+      body: {
+        type: 'object',
+        required: ['name', 'email', 'farmName', 'address'],
+        properties: {
+          email: { type: 'string', format: 'email' },
+          name: { type: 'string' },
+          farmName: { type: 'string' },
+          address: { type: 'string' },
+          phone: { type: 'string' }
+        },
+      },
+      response: {
+        201: {
+          type: 'object',
+          properties: {
+
+          },
+        },
+        400: {
+          type: 'object',
+          properties: {
+            error: { type: 'string' },
+          },
+        },
+      },
+    },
+
+    handler: async (req, reply) => {
+      const { name, email, farmName, address } = req.body;
+
+      try {
+        // 1️⃣ Check if user already exists
+        const existingUser = await prisma.user.findUnique({ where: { email } });
+        if (existingUser) {
+          return reply.status(400).send({ error: 'User already exists' });
+        }
+
+        // 2️⃣ Create user (initially without tenantId)
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const user = await prisma.user.create({
+          data: {
+            name,
+            email,
+            password: hashedPassword,
+          },
+        });
+
+        // 3️⃣ Create farm with user as owner
+        const farm = await prisma.farm.create({
+          data: {
+            id: `farm_${uuidv4().split('-')[0]}`,
+            name: farmName,
+            location: '',
+            ownerId: user.id,
+          },
+        });
+
+        // 4️⃣ Update user with tenantId
+        const updatedUser = await prisma.user.update({
+          where: { id: user.id },
+          data: { tenantId: farm.id },
+        });
+
+        // 5️⃣ Generate JWT token
+        const token = fastify.jwt.sign({
+          id: updatedUser.id,
+          email: updatedUser.email,
+          tenantId: updatedUser.tenantId,
+        });
+
+        return reply.status(201).send({
+          token,
+          user: {
+            id: updatedUser.id,
+            email: updatedUser.email,
+            name: updatedUser.name,
+            tenantId: updatedUser.tenantId,
+          },
+        });
+      } catch (err) {
+        console.error('🚨 Registration Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
+    },
+  });
+
   // 🔐 Register route
   fastify.post('/auth/register', {
     schema: {

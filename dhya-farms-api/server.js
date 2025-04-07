@@ -28,7 +28,7 @@ const fastify = Fastify({
 
 // ✅ Enable CORS for frontend origin
 await fastify.register(cors, {
-  origin: ['http://localhost:5173', 'https://dhya-farms-front-end.vercel.app'],  credentials: true,
+  origin: ['http://localhost:5173', 'https://dhya-farms-front-end.vercel.app'], credentials: true,
 });
 
 // ✅ Register plugins
@@ -50,7 +50,7 @@ fastify.get('/', async () => {
 // ✅ Start server
 const start = async () => {
   try {
-    await fastify.listen({ port: process.env.PORT || 3000, host: '0.0.0.0' });    
+    await fastify.listen({ port: process.env.PORT || 3000, host: '0.0.0.0' });
     console.log('🚀 API running at http://localhost:3000');
     console.log('📚 Swagger docs at http://localhost:3000/docs');
   } catch (err) {
