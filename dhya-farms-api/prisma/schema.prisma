@@ -75,16 +75,12 @@ model Device {
   type            String   // "aqis" | "weather" | "drone"
   location        String?
   status          String   @default("active")
-  createdAt       DateTime @default(now())
   firmwareVersion String?
   lastSyncedAt    DateTime?
-
   pondId  String?
   pond    Pond?   @relation(fields: [pondId], references: [id])
-
   userId  String?
   user    User?   @relation(fields: [userId], references: [id])
-
   aqisLogs        AQISLog[]
   weatherLogs     WeatherLog[]
   droneLogs       DroneSensorLog[]
@@ -137,12 +133,43 @@ model DeviceAlert {
   @@index([deviceId, createdAt])
 }
 
+model WeatherLog {
+  id        String   @id @default(uuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [deviceId])
+  timestamp DateTime
+  farmId    String
+
+  air_temp_c          Float
+  humidity_percent    Float
+  wind_speed_mps      Float
+  wind_direction_deg  Float
+  solar_rotation_deg  Float
+  uvi_index           Int
+  light_intensity_lux Float
+  baro_pressure_hpa   Float
+  rainfall_mm         Float
+
+  battery_level        Int
+  signal_strength      Int
+  location_coordinates Json
+
+  isLive    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([deviceId, timestamp])
+}
+
 model DeviceMetric {
   id           String   @id @default(uuid())
   deviceId     String
   device       Device   @relation(fields: [deviceId], references: [deviceId])
   timestamp    DateTime
   messageCount Int
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
 
   @@unique([deviceId, timestamp], name: "deviceId_timestamp")
 }
@@ -222,6 +249,8 @@ model DroneAIInsight {
   bounding_boxes Json
 
   createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
 
   @@index([deviceId, timestamp])
 }
@@ -232,7 +261,9 @@ model UnknownDeviceLog {
   deviceType String?
   topic      String
   payload    Json
-  createdAt  DateTime @default(now())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
 }
 
 model LastSeen {
@@ -244,15 +275,6 @@ model LastSeen {
   updatedAt DateTime @updatedAt
 }
 
-model DeviceMetric {
-  id           String   @id @default(uuid())
-  deviceId     String
-  device       Device   @relation(fields: [deviceId], references: [deviceId])
-  timestamp    DateTime
-  messageCount Int
-
-  @@unique([deviceId, timestamp], name: "deviceId_timestamp")
-}
 
 model RawLog {
   id         Int      @id @default(autoincrement())
@@ -262,14 +284,7 @@ model RawLog {
   timestamp  DateTime @default(now())
 }
 
-model DeviceAlert {
-  id        String   @id @default(cuid())
-  deviceId  String
-  message   String
-  createdAt DateTime @default(now())
 
-  @@index([deviceId, createdAt])
-}
 
 model Hub {
   id            String    @id @default(uuid())
