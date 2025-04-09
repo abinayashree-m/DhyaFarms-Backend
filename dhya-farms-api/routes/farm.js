@@ -42,10 +42,17 @@ async function farmRoutes(fastify, options) {
       summary: 'Create a new farm for the current user',
       body: {
         type: 'object',
-        required: ['name'],
+        required: ['name', 'size', 'type', 'watersrc'],
         properties: {
           name: { type: 'string' },
+          size: { type: 'string' },
+          type: { type: 'string' },
+          watersrc: { type: 'string' },
+          latitude: { type: 'string' },
+          longitude: { type: 'string' },
           location: { type: 'string' },
+          notes: { type: 'string' },
+          device: { type: 'string' },
         },
       },
       response: {
@@ -62,12 +69,19 @@ async function farmRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const { name, location } = req.body;
+      const { name, size, type, watersrc, latitude, longitude, location, notes, device } = req.body;
 
       const farm = await prisma.farm.create({
         data: {
-          name,
-          location,
+          // id: `farm_${uuidv4().split('-')[0]}`,
+          name: name,       
+          latitude: latitude,  
+          longitude: longitude,
+          location: location, 
+          farmSize: size, 
+          farmType: type,
+          waterSrc: watersrc,
+          notes: notes,     
           ownerId: req.user.id, // 🔐 extracted from JWT
         },
       });

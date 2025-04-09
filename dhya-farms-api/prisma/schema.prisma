@@ -10,20 +10,36 @@ datasource db {
 model User {
   id         String   @id @default(uuid())
   name       String
-  email      String   @unique
+  email      String?   @unique
+  phone      String?  @unique
   password   String
   tenantId   String?
+  isActive   Boolean  @default(true)
+  isAdmin    Boolean  @default(false)
   apiKey     String?  @unique // 👈 optional for now
-  status     String?
-  phone      String?
+  status     String? 
+  preferLang String
+  lastLogin  DateTime?
+  latitude   String
+  longitude  String
+  location   String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now())
   deletedAt  DateTime?
-  
-  farm       Farm?    @relation("UserFarm", fields: [tenantId], references: [id])
-  ownedFarms Farm[]   @relation("OwnedFarms")
+  ownedFarms Farm[]
   devices    Device[]
   address    Address[]
+  roles      UserRoles[]
+}
+
+model UserRoles{
+  id Int @id @default(autoincrement())
+  userId String
+  user User @relation(fields:[userId], references: [id])
+  role String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
 }
 
 model Address {
@@ -33,10 +49,12 @@ model Address {
   state     String
   country   String
   pincode   String
-  userid    String 
-  user      User     @relation(fields: [userid], references: [id])
-  farmid    String
-  farm      Farm     @relation(fields: [farmid], references: [id])
+  latitude  String
+  longitude String
+  userId    String 
+  user      User     @relation(fields: [userId], references: [id])
+  farmId    String
+  farm      Farm     @relation(fields: [farmId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
   deletedAt DateTime
@@ -45,21 +63,29 @@ model Address {
 model Farm {
   id        String   @id @default(uuid())
   name      String
-  location  String?
+  latitude  String
+  longitude String
+  owner     User @relation(fields: [ownerId], references: [id])
   ownerId   String
-  owner     User     @relation("OwnedFarms", fields: [ownerId], references: [id])
+  farmSize  String
+  farmType  String 
+  waterSrc  String
+  location  String
+  notes     String
   ponds     Pond[]
-  users     User[]   @relation("UserFarm")
   Hub       Hub[]
   address   Address[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime  
 }
 
 model Pond {
   id        String   @id @default(uuid())
   name      String
+  size      String
+  density   Int
+  species   String
   farmId    String
   farm    Farm     @relation(fields: [farmId], references: [id])
   devices Device[]
@@ -301,4 +327,57 @@ model Hub {
 
   farmId String
   farm   Farm   @relation(fields: [farmId], references: [id])
+}
+
+model Plan{
+  id Int @id @default(autoincrement())
+  name String
+  subscriptionType String
+  amount Float
+  maxFarms Int
+  maxDevices Int
+  trialPeriod Int
+}
+
+model Purchases{
+  id                Int  @id @default(autoincrement())
+  amount            Float
+  planId            Int
+  dop               DateTime
+  status            String
+  paymentMethod     String 
+  paymentStatus     String
+  transactionId     String
+  metaData          String
+  razorpaypaymentId String
+  razorpayresponse  String
+}
+
+model Subcription{
+  id          Int @id @default(autoincrement())
+  userId      String
+  planId      Int
+  startDate   DateTime
+  endDate     DateTime
+  purchaseId  Int
+  tenantId    String
+  status      String
+  trialPeriod Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
+}
+
+model SubcriptionHistory{
+  id          Int @id @default(autoincrement())
+  userId      String
+  planId      Int
+  startDate   DateTime
+  endDate     DateTime
+  purchaseId  Int
+  tenantId    String
+  trialPeriod Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
+  deletedAt DateTime
 }

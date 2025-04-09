@@ -80,9 +80,12 @@ async function pondRoutes(fastify, options) {
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
-        required: ['name', 'farmId'],
+        required: ['name', 'size', 'species', 'farmId'],
         properties: {
           name: { type: 'string' },
+          size: { type: 'string' },
+          species: { type: 'string' },
+          density: { type: 'string' },
           farmId: { type: 'string' },
         },
       },
@@ -100,12 +103,17 @@ async function pondRoutes(fastify, options) {
     },
     preHandler: [fastify.authenticate],
     handler: async (req, reply) => {
-      const { name, farmId } = req.body;
+      const { name,size, species, density, farmId } = req.body;
 
       const pond = await prisma.pond.create({
         data: {
-          name,
-          farmId,
+          name: name,
+          size: size,
+          species: species,
+          density: density,
+          farm: {
+            connect: { id: farmId },
+          },
         },
       });
 

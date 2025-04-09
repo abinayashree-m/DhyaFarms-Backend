@@ -74,6 +74,24 @@ const fastify = Fastify({
       });
     });
 
+    const gracefulShutdown = async () => {
+      console.log('Shutting down gracefully...')
+      
+      try {
+        // Close the server, stop accepting new connections
+        await fastify.close()
+        console.log('Server closed successfully')
+        process.exit(0)
+      } catch (err) {
+        console.error('Error during shutdown:', err)
+        process.exit(1)
+      }
+    }
+
+        // Listen for termination signals
+    process.on('SIGTERM', gracefulShutdown)
+    process.on('SIGINT', gracefulShutdown)
+
     // ✅ Start server
     const PORT = Number(process.env.PORT) || 3000;
     await fastify.listen({ port: PORT, host: '0.0.0.0' });
