@@ -2,6 +2,85 @@ import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
 async function pondRoutes(fastify, options) {
+
+  fastify.get('/ponds/sizes', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Ponds'],
+      summary: 'Get all ponds Sizes',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              sizeType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const pondSizes = await prisma.PondSizes.findMany();
+      return pondSizes;
+    },
+  });
+
+
+  fastify.get('/ponds/watersrcs', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Ponds'],
+      summary: 'Get all water sources',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              srcType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const pondSizes = await prisma.WaterSources.findMany();
+      return pondSizes;
+    },
+  });
+
+  fastify.get('/ponds/species', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Ponds'],
+      summary: 'Get all species',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              speciesType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const pondSizes = await prisma.Species.findMany();
+      return pondSizes;
+    },
+  });
+
+
+
   // 🟢 GET all ponds with optional farmId filter
   fastify.get('/ponds', {
     schema: {
@@ -19,7 +98,7 @@ async function pondRoutes(fastify, options) {
     handler: async (req) => {
       const farmId = req.query.farmId || req.user.tenantId;
 
-      const ponds = await prisma.pond.findMany({
+      const ponds = await prisma.Ponds.findMany({
         where: { farmId },
         include: {
           devices: {
@@ -105,7 +184,7 @@ async function pondRoutes(fastify, options) {
     handler: async (req, reply) => {
       const { name,size, species, density, farmId } = req.body;
 
-      const pond = await prisma.pond.create({
+      const pond = await prisma.Ponds.create({
         data: {
           name: name,
           size: size,

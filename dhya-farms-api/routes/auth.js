@@ -5,11 +5,8 @@ import prisma from '../prisma.js';
 import { v4 as uuidv4 } from 'uuid';
 
 
-
-
 async function authRoutes(fastify, options) {
 
-  
   // 🔐 Register route
   fastify.post('/auth/register', {
     schema: {
@@ -59,7 +56,7 @@ async function authRoutes(fastify, options) {
 
       try {
         // 1️⃣ Check if user already exists
-        const existingUser = await prisma.user.findFirst({ where: {
+        const existingUser = await prisma.Users.findFirst({ where: {
           OR:[
             { email: email },
             { phone: phone }
@@ -69,10 +66,11 @@ async function authRoutes(fastify, options) {
           return reply.status(400).send({ error: 'User already exists' });
         }
 
+
         // 2️⃣ Create user (initially without tenantId)
         const hashedPassword = await bcrypt.hash(password, 10);
         const tenantId = `tenant_${uuidv4().split('-')[0]}`;
-        const user = await prisma.user.create({
+        const user = await prisma.Users.create({
           data: {
             name: name,      
             email: email,     
@@ -143,13 +141,13 @@ async function authRoutes(fastify, options) {
       summary: 'Login and get JWT token',
       body: {
         type: 'object',
-        required: ['user', 'password'],
+        required: ['username', 'password'],
         properties: {
-          user: { type: 'string' },
+          username: { type: 'string' },
           password: { type: 'string' },
         },
         example: {
-          user: 'admin@dhya.in/2342342342',
+          username: 'admin@dhya.in/2342342342',
           password: 'admin@123',
         },
       },
@@ -179,15 +177,22 @@ async function authRoutes(fastify, options) {
     },
 
     handler: async (req, reply) => {
-      const { email, password } = req.body;
+      const { username, password } = req.body;
 
       try {
-        const user = await prisma.user.findUnique({ where: { email } });
+        const user =  await prisma.Users.findFirst({ where: {
+          OR:[
+            { email: username },
+            { phone: username }
+          ]
+        } });
+
         if (!user) {
           return reply.code(401).send({ error: 'Invalid credentials' });
         }
 
         const isValid = await bcrypt.compare(password, user.password);
+        
         if (!isValid) {
           return reply.code(401).send({ error: 'Invalid credentials' });
         }

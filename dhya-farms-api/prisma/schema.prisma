@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
+model Users {
   id         String   @id @default(uuid())
   name       String
   email      String?   @unique
@@ -26,7 +26,7 @@ model User {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now())
   deletedAt  DateTime?
-  ownedFarms Farm[]
+  ownedFarms Farms[]
   devices    Device[]
   address    Address[]
   roles      UserRoles[]
@@ -35,11 +35,11 @@ model User {
 model UserRoles{
   id Int @id @default(autoincrement())
   userId String
-  user User @relation(fields:[userId], references: [id])
+  user Users @relation(fields:[userId], references: [id])
   role String
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 }
 
 model Address {
@@ -52,46 +52,78 @@ model Address {
   latitude  String
   longitude String
   userId    String 
-  user      User     @relation(fields: [userId], references: [id])
+  user      Users     @relation(fields: [userId], references: [id])
   farmId    String
-  farm      Farm     @relation(fields: [farmId], references: [id])
+  farm      Farms     @relation(fields: [farmId], references: [id])
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 }
 
-model Farm {
+model Farms {
   id        String   @id @default(uuid())
   name      String
   latitude  String
   longitude String
-  owner     User @relation(fields: [ownerId], references: [id])
+  owner     Users @relation(fields: [ownerId], references: [id])
   ownerId   String
   farmSize  String
   farmType  String 
   waterSrc  String
   location  String
   notes     String
-  ponds     Pond[]
+  ponds     Ponds[]
   Hub       Hub[]
   address   Address[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime  
+  deletedAt DateTime?  
 }
 
-model Pond {
+
+model FarmTypes {
+  id Int @id @default(autoincrement())
+  name String
+  farmType String 
+}
+
+model FarmSizes {
+  id Int @id @default(autoincrement())
+  name String
+  sizeType String
+}
+
+model PondSizes {
+  id Int @id @default(autoincrement())
+  name String
+  sizeType String
+}
+
+model WaterSources{
+  id Int @id @default(autoincrement())
+  name String
+  srcType String
+}
+
+model Species {
+  id Int @id @default(autoincrement())
+  name String
+  speciesType String
+}
+
+
+model Ponds {
   id        String   @id @default(uuid())
   name      String
   size      String
   density   Int
   species   String
   farmId    String
-  farm    Farm     @relation(fields: [farmId], references: [id])
+  farm    Farms     @relation(fields: [farmId], references: [id])
   devices Device[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 
 }
 
@@ -104,9 +136,9 @@ model Device {
   firmwareVersion String?
   lastSyncedAt    DateTime?
   pondId  String?
-  pond    Pond?   @relation(fields: [pondId], references: [id])
+  pond    Ponds?   @relation(fields: [pondId], references: [id])
   userId  String?
-  user    User?   @relation(fields: [userId], references: [id])
+  user    Users?   @relation(fields: [userId], references: [id])
   aqisLogs        AQISLog[]
   weatherLogs     WeatherLog[]
   droneLogs       DroneSensorLog[]
@@ -115,7 +147,7 @@ model Device {
   DeviceMetric    DeviceMetric[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 }
 
 model AQISLog {
@@ -145,7 +177,7 @@ model AQISLog {
   isLive    Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
   @@index([deviceId, timestamp])
 }
 
@@ -155,7 +187,7 @@ model DeviceAlert {
   message   String
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
   @@index([deviceId, createdAt])
 }
 
@@ -195,7 +227,7 @@ model DeviceMetric {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 
   @@unique([deviceId, timestamp], name: "deviceId_timestamp")
 }
@@ -276,7 +308,7 @@ model DroneAIInsight {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 
   @@index([deviceId, timestamp])
 }
@@ -289,7 +321,7 @@ model UnknownDeviceLog {
   payload    Json
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 }
 
 model LastSeen {
@@ -326,7 +358,7 @@ model Hub {
   updatedAt     DateTime  @updatedAt
 
   farmId String
-  farm   Farm   @relation(fields: [farmId], references: [id])
+  farm   Farms   @relation(fields: [farmId], references: [id])
 }
 
 model Plan{
@@ -365,7 +397,7 @@ model Subcription{
   trialPeriod Int
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 }
 
 model SubcriptionHistory{
@@ -379,5 +411,5 @@ model SubcriptionHistory{
   trialPeriod Int
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
-  deletedAt DateTime
+  deletedAt DateTime?
 }

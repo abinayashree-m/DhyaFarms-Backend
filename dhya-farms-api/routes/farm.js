@@ -3,6 +3,59 @@ import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
 async function farmRoutes(fastify, options) {
+
+  fastify.get('/farms/types', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get all farms Typs',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              farmType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const farmTypes = await prisma.FarmTypes.findMany();
+      return farmTypes;
+    },
+  });
+
+
+  fastify.get('/farms/sizes', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get all farms sizes',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              sizeType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const farmTypes = await prisma.FarmSizes.findMany();
+      return farmTypes;
+    },
+  });
+
+
   // 🧪 Get all farms for current user
   fastify.get('/farms', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
@@ -26,7 +79,7 @@ async function farmRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const farms = await prisma.farm.findMany({
+      const farms = await prisma.Farms.findMany({
         where: { ownerId: req.user.id },
         orderBy: { createdAt: 'desc' },
       });
@@ -71,7 +124,7 @@ async function farmRoutes(fastify, options) {
     handler: async (req, reply) => {
       const { name, size, type, watersrc, latitude, longitude, location, notes, device } = req.body;
 
-      const farm = await prisma.farm.create({
+      const farm = await prisma.Farms.create({
         data: {
           // id: `farm_${uuidv4().split('-')[0]}`,
           name: name,       
