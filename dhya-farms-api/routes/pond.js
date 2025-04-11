@@ -29,31 +29,6 @@ async function pondRoutes(fastify, options) {
   });
 
 
-  fastify.get('/ponds/watersrcs', {
-    preHandler: [fastify.authenticate], // 🔐 JWT auth
-    schema: {
-      tags: ['Ponds'],
-      summary: 'Get all water sources',
-      response: {
-        200: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id: { type: 'string' },
-              name: { type: 'string' },
-              srcType: { type: 'string' },
-            },
-          },
-        },
-      },
-    },
-    handler: async (req, reply) => {
-      const pondSizes = await prisma.WaterSources.findMany();
-      return pondSizes;
-    },
-  });
-
   fastify.get('/ponds/species', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
     schema: {
