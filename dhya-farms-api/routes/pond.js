@@ -207,7 +207,7 @@ async function pondRoutes(fastify, options) {
           name: { type: 'string' },
           size: { type: 'string' },
           species: { type: 'string' },
-          density: { type: 'string' },
+          density: { type: 'number' },
           farmId: { type: 'string' },
         },
       },
