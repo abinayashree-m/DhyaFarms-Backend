@@ -233,9 +233,7 @@ async function pondRoutes(fastify, options) {
           size: size,
           species: species,
           density: density,
-          farm: {
-            connect: { id: farmId },
-          },
+          farmId: farmId
         },
       });
 
