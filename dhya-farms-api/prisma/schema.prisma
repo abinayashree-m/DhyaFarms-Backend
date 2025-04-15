@@ -131,7 +131,7 @@ model Ponds {
 
 model Device {
   id              String   @id @default(uuid())
-  deviceId        String   @unique
+  deviceId        String   @uniqueunique
   type            String   // "aqis" | "weather" | "drone"
   location        String?
   status          String   @default("active")
@@ -175,7 +175,6 @@ model AQISLogs {
   temp_c      Float
   ph          Float
   ammonia     Float
-  nitrite     Float
   nitrate     Float
   salinity    Float
   turbidity   Float
