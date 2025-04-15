@@ -99,7 +99,7 @@ async function pondRoutes(fastify, options) {
           }
 
           // Fetch recent 30 AQIS logs for all pond devices
-          const aqisLogs = await prisma.aQISLog.findMany({
+          const aqisLogs = await prisma.AQISLogs.findMany({
             where: {
               deviceId: { in: aqisDeviceIds },
               pondId: pond.id,
@@ -123,6 +123,74 @@ async function pondRoutes(fastify, options) {
       );
 
       return response;
+    },
+  });
+
+  // 🟢 GET single pond by ID
+  fastify.get('/ponds/:id', {
+    schema: {
+      tags: ['Pond'],
+      summary: 'Get a single pond by ID',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          id: { type: 'string' },
+        },
+      },
+    },
+    preHandler: [fastify.authenticate],
+    handler: async (req) => {
+      const { id } = req.params;
+
+      const pond = await prisma.Ponds.findUnique({
+        where: { id },
+        include: {
+          devices: {
+            select: {
+              id: true,
+              deviceId: true,
+              type: true,
+              status: true,
+            },
+          },
+        },
+      });
+
+      if (!pond) {
+        throw new Error('Pond not found');
+      }
+
+      const aqisDeviceIds = pond.devices
+        .filter((d) => d.type === 'aqis')
+        .map((d) => d.deviceId);
+
+      if (aqisDeviceIds.length === 0) {
+        return { ...pond, sensorSummary: null };
+      }
+
+      // Fetch recent 30 AQIS logs for pond devices
+      const aqisLogs = await prisma.AQISLogs.findMany({
+        where: {
+          deviceId: { in: aqisDeviceIds },
+          pondId: pond.id,
+        },
+        orderBy: { timestamp: 'desc' },
+        take: 30,
+      });
+
+      const avg = (arr) =>
+        arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+
+      return {
+        ...pond,
+        sensorSummary: {
+          avgDO: avg(aqisLogs.map((d) => d.do_mg_l)),
+          avgTemp: avg(aqisLogs.map((d) => d.temp_c)),
+          avgPH: avg(aqisLogs.map((d) => d.ph)),
+        },
+      };
     },
   });
 

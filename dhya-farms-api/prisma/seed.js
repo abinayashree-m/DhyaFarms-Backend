@@ -14,7 +14,7 @@ async function main() {
   await prisma.DeviceAlert.deleteMany();
   await prisma.DeviceMetric.deleteMany();
   await prisma.LastSeen.deleteMany();
-  await prisma.AQISLog.deleteMany();
+  await prisma.AQISLogs.deleteMany();
   await prisma.WeatherLog.deleteMany();
   await prisma.DroneSensorLog.deleteMany();
   await prisma.DroneAIInsight.deleteMany();
@@ -86,10 +86,6 @@ async function main() {
       longitude: '0',
     },
   });
-
-
-  
-
 
 
   // Step 2: Create farms with correct ownerId
@@ -183,7 +179,7 @@ async function main() {
 
     // Create AQISLog entries one by one since createMany requires all fields
     for (const log of aqisLogs) {
-      await prisma.AQISLog.create({
+      await prisma.AQISLogs.create({
         data: log
       });
     }

@@ -99,6 +99,10 @@ async function farmRoutes(fastify, options) {
               name: { type: 'string' },
               location: { type: 'string' },
               ownerId: { type: 'string' },
+              farmType: { type: 'string' },
+              farmSize: { type: 'string' },
+              waterSrc: { type: 'string' },
+              notes: { type: 'string' },
               createdAt: { type: 'string' },
             },
           },
@@ -112,6 +116,88 @@ async function farmRoutes(fastify, options) {
       });
       return farms;
     },
+  });
+
+  // Get average sensor data for last 30 minutes
+  fastify.get('/farms/:farmId/sensor-avg', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get average sensor data for last 30 minutes',
+      params: {
+        type: 'object',
+        required: ['farmId'],
+        properties: {
+          farmId: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            do_mg_l: { type: 'number' },
+            temp_c: { type: 'number' },
+            ph: { type: 'number' },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+      
+      // Get AQIS logs
+      const aqisLogs = await prisma.AQISLogs.findMany({
+        where: {
+          farmId: req.params.farmId,
+          timestamp: {
+            gte: thirtyMinutesAgo
+          }
+        },
+        select: {
+          do_mg_l: true,
+          temp_c: true,
+          ph: true
+        }
+      });
+
+      // Get manual logs 
+      const manualLogs = await prisma.ManualLogs.findMany({
+        where: {
+          farmId: req.params.farmId,
+          createdAt: {
+            gte: thirtyMinutesAgo
+          }
+        },
+        select: {
+          do_mg_l: true,
+          temp_c: true,
+          ph: true
+        }
+      });
+
+      // Combine logs
+      const allLogs = [...AQISLogss, ...manualLogs];
+
+      if (allLogs.length === 0) {
+        return {
+          do_mg_l: 0,
+          temp_c: 0,
+          ph: 0,
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      // Calculate averages
+      const avgData = {
+        do_mg_l: allLogs.reduce((sum, log) => sum + log.do_mg_l, 0) / allLogs.length,
+        temp_c: allLogs.reduce((sum, log) => sum + log.temp_c, 0) / allLogs.length,
+        ph: allLogs.reduce((sum, log) => sum + log.ph, 0) / allLogs.length,
+        timestamp: new Date().toISOString()
+      };
+
+      return avgData;
+    }
   });
 
   // 🆕 Create new farm

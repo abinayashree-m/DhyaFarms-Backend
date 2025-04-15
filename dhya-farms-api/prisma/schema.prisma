@@ -26,6 +26,8 @@ model Users {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now())
   deletedAt  DateTime?
+  oneTimeOTP  String?
+  otpExpire  DateTime? 
   ownedFarms Farms[]
   devices    Device[]
   address    Address[]
@@ -135,27 +137,39 @@ model Device {
   status          String   @default("active")
   firmwareVersion String?
   lastSyncedAt    DateTime?
-  pondId  String?
-  pond    Ponds?   @relation(fields: [pondId], references: [id])
-  userId  String?
-  user    Users?   @relation(fields: [userId], references: [id])
-  aqisLogs        AQISLog[]
+  pondId          String?
+  pond            Ponds?   @relation(fields: [pondId], references: [id])
+  userId          String?
+  user            Users?   @relation(fields: [userId], references: [id])
+  aqisLogs        AQISLogs[]
   weatherLogs     WeatherLog[]
   droneLogs       DroneSensorLog[]
   insightLogs     DroneAIInsight[]
   LastSeen        LastSeen?
   DeviceMetric    DeviceMetric[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now())
+  deletedAt       DateTime?
 }
 
-model AQISLog {
+model ManualLogs {
+  id          Int @id @default(autoincrement())
+  pondId      String
+  farmId      String
+  userId      String
+  do_mg_l     Float
+  temp_c      Float
+  ph          Float
+  createdAt   DateTime @default(now())
+}
+
+model AQISLogs {
   id        String   @id @default(uuid())
   deviceId  String
   device    Device   @relation(fields: [deviceId], references: [deviceId])
   timestamp DateTime
   pondId    String
+  farmId    String
 
   do_mg_l     Float
   temp_c      Float
