@@ -4,51 +4,66 @@ import prisma from '../prisma.js'; // 👈 make sure this is using .js extension
 
 async function sensorRoutes(fastify, options) {
   
-
   fastify.post('/sensor-data/manual', {
     schema: {
       tags: ['Sensor'],
-      summary: 'Storing Manual Data',
+      summary: 'Storing Manual Data for Multiple Ponds',
       security: [{ bearerAuth: [] }],
       body: {
         type: 'object',
-        required: ['farmId','pondId', 'do_mg_l', 'temp_c', 'ph'],
+        required: ['farmId', 'ponds'],
         properties: {
           farmId: { type: 'string' },
-          pondId: { type: 'string' },
-          do_mg_l: { type: 'number' },
-          temp_c: { type: 'number' },
-          ph: { type: 'number' },
+          ponds: {
+            type: 'array',
+            items: {
+              type: 'object',
+              required: ['pondId', 'do_mg_l', 'temp_c', 'ph'],
+              properties: {
+                pondId: { type: 'string' },
+                do_mg_l: { type: 'number' },
+                temp_c: { type: 'number' },
+                ph: { type: 'number' },
+              }
+            }
+          }
         },
       },
       response: {
         200: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            createdAt: { type: 'string', format: 'date-time' },
-          },
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number' },
+              createdAt: { type: 'string', format: 'date-time' },
+            },
+          }
         },
       },
     },
     preHandler: [fastify.authenticate],
     handler: async (req, reply) => {
-      const {farmId,pondId,do_mg_l, temp_c, ph} = req.body;
-      const retdata = prisma.ManualLogs.create({
-        data:{
-          pondId: pondId,
-          farmId: farmId,
-          userId: req.user.id,          
-          do_mg_l: do_mg_l, 
-          temp_c:  temp_c,
-          ph: ph,
-        },
-      });
+      const { farmId, ponds } = req.body;
+
+      const createdLogs = await Promise.all(
+        ponds.map(pond => 
+          prisma.ManualLogs.create({
+            data: {
+              pondId: pond.pondId,
+              farmId: farmId,
+              userId: req.user.id,
+              do_mg_l: pond.do_mg_l,
+              temp_c: pond.temp_c,
+              ph: pond.ph,
+            },
+          })
+        )
+      );
      
-      reply.code(201).send(retdata);
+      reply.code(201).send(createdLogs);
     },
   });
-
 
   fastify.get('/sensor-data/latest', {
     schema: {
