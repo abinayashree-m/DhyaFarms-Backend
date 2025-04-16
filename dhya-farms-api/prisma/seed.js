@@ -159,6 +159,7 @@ async function main() {
       deviceId: device.deviceId,
       timestamp: new Date(),
       pondId: pondId,
+      farmId: farm1.id,
       do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)),
       temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)),
       ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)),

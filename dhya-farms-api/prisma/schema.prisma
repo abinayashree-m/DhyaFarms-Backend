@@ -131,7 +131,7 @@ model Ponds {
 
 model Device {
   id              String   @id @default(uuid())
-  deviceId        String   @uniqueunique
+  deviceId        String   @unique
   type            String   // "aqis" | "weather" | "drone"
   location        String?
   status          String   @default("active")
@@ -152,6 +152,22 @@ model Device {
   deletedAt       DateTime?
 }
 
+model FishLogs{
+  id  Int @id @default(autoincrement())
+  pondId      String
+  farmId      String
+  userId      String
+  species     String
+  feedToday   Float
+  fcr         Float
+  growthRate  Float
+  daysInCycle Int
+  totalStock  Float
+  avgWeight   Float
+ createdAt   DateTime @default(now())
+
+}
+
 model ManualLogs {
   id          Int @id @default(autoincrement())
   pondId      String
@@ -160,6 +176,16 @@ model ManualLogs {
   do_mg_l     Float
   temp_c      Float
   ph          Float
+  ammonia     Float
+  nitrite     Float
+  nitrate     Float
+  salinity    Float
+  turbidity   Float
+  tds         Float
+  orp         Float
+  chlorine    Float
+  water_level Float
+
   createdAt   DateTime @default(now())
 }
 
@@ -176,6 +202,7 @@ model AQISLogs {
   ph          Float
   ammonia     Float
   nitrate     Float
+  nitrite     Float
   salinity    Float
   turbidity   Float
   tds         Float

@@ -27,6 +27,7 @@ async function sensorRoutes(fastify, options) {
                 temp_c: { type: 'number' },
                 ph: { type: 'number' },
                 ammonia: { type: 'number' },
+                nitrite: { type: 'number' },
                 nitrate: { type: 'number' },
                 salinity: { type: 'number' },
                 turbidity: { type: 'number' },
@@ -73,6 +74,7 @@ async function sensorRoutes(fastify, options) {
               ph: device.ph,
               ammonia: device.ammonia || 0,
               nitrate: device.nitrate || 0,
+              nitrite: device.nitrite || 0,
               salinity: device.salinity || 0,
               turbidity: device.turbidity || 0,
               tds: device.tds || 0,
@@ -104,19 +106,45 @@ async function sensorRoutes(fastify, options) {
             type: 'array',
             items: {
               type: 'object',
-              required: ['pondId', 'do_mg_l', 'temp_c', 'ph'],
+              required: ['pondId', 'water', 'fish'],
               properties: {
                 pondId: { type: 'string' },
-                do_mg_l: { type: 'number' },
-                temp_c: { type: 'number' },
-                ph: { type: 'number' },
+                water: {
+                  type: 'object',
+                  required: ['do_mg_l', 'temp_c', 'ph'],
+                  properties: {
+                    do_mg_l: { type: 'number' },
+                    temp_c: { type: 'number' },
+                    ph: { type: 'number' },
+                    ammonia: { type: 'number' },
+                    nitrate: { type: 'number' },
+                    nitrite: { type: 'number' },
+                    salinity: { type: 'number' },
+                    turbidity: { type: 'number' },
+                    tds: { type: 'number' },
+                    orp: { type: 'number' },
+                    chlorine: { type: 'number' },
+                    water_level: { type: 'number' },
+                  }
+                },
+                fish: {
+                  type: 'object',
+                  required: ['species', 'feed_today', 'days_in_cycle', 'total_stock', 'avg_weight'],
+                  properties: {
+                    species: { type: 'string' },
+                    feed_today: { type: 'number' },
+                    days_in_cycle: { type: 'number' },
+                    total_stock: { type: 'number' },
+                    avg_weight: { type: 'number' }
+                  }
+                }
               }
             }
           }
         },
       },
       response: {
-        200: {
+        201: {
           type: 'array',
           items: {
             type: 'object',
@@ -131,30 +159,73 @@ async function sensorRoutes(fastify, options) {
     preHandler: [fastify.authenticate],
     handler: async (req, reply) => {
       const { farmId, ponds } = req.body;
+      const createdLogs = [];
 
-      const createdLogs = await Promise.all(
-        ponds.map(pond => 
-          prisma.ManualLogs.create({
-            data: {
-              pondId: pond.pondId,
-              farmId: farmId,
-              userId: req.user.id,
-              do_mg_l: pond.do_mg_l,
-              temp_c: pond.temp_c,
-              ph: pond.ph,
-            },
+      try {
+        await Promise.all(
+          ponds.map(async pond => {
+            if(pond.water) {
+              const waterLog = await prisma.ManualLogs.create({
+                data: {
+                  pondId: pond.pondId,
+                  farmId: farmId,
+                  userId: req.user.id,
+                  do_mg_l: pond.water.do_mg_l,
+                  temp_c: pond.water.temp_c,
+                  ph: pond.water.ph,
+                  ammonia: pond.water.ammonia || 0,
+                  nitrate: pond.water.nitrate || 0,
+                  nitrite: pond.water.nitrite || 0,
+                  salinity: pond.water.salinity || 0,
+                  turbidity: pond.water.turbidity || 0,
+                  tds: pond.water.tds || 0,
+                  orp: pond.water.orp || 0,
+                  chlorine: pond.water.chlorine || 0,
+                  water_level: pond.water.water_level || 0
+                }
+              });
+              createdLogs.push(waterLog);
+            }
+            
+            if(pond.fish) {
+              const fishLog = await prisma.FishLogs.create({
+                data: {
+                  pondId: pond.pondId,
+                  farmId: farmId,
+                  userId: req.user.id,
+                  species: pond.fish.species,
+                  feedToday: pond.fish.feed_today,
+                  daysInCycle: pond.fish.days_in_cycle,
+                  totalStock: pond.fish.total_stock,
+                  avgWeight: pond.fish.avg_weight,
+                }
+              });
+              createdLogs.push(fishLog);
+            }
           })
-        )
-      );
-     
-      reply.code(201).send(createdLogs);
+        );
+
+        reply.code(201).send(createdLogs);
+      } catch (error) {
+        reply.code(500).send({
+          error: "Failed to create logs",
+          message: error.message
+        });
+      }
     },
   });
 
-  fastify.get('/sensor-data/latest', {
+  fastify.get('/sensor-data/latest/:pondId', {
     schema: {
       tags: ['Sensor'],
-      summary: 'Get latest 10 sensor readings',
+      summary: 'Get latest 10 sensor readings for a pond',
+      params: {
+        type: 'object',
+        required: ['pondId'],
+        properties: {
+          pondId: { type: 'string' }
+        }
+      },
       response: {
         200: {
           type: 'array',
@@ -163,24 +234,81 @@ async function sensorRoutes(fastify, options) {
             properties: {
               id: { type: 'string' },
               deviceId: { type: 'string' },
-              topic: { type: 'string' },
-              payload: { type: 'object' },
-              recordedAt: { type: 'string', format: 'date-time' },
-              do: { type: 'number' },
+              pondId: { type: 'string' },
+              do_mg_l: { type: 'number' },
+              temp_c: { type: 'number' },
               ph: { type: 'number' },
-              temp: { type: 'number' },
+              ammonia: { type: 'number' },
+              nitrate: { type: 'number' },
+              salinity: { type: 'number' },
+              turbidity: { type: 'number' },
+              tds: { type: 'number' },
+              orp: { type: 'number' },
+              chlorine: { type: 'number' },
+              water_level: { type: 'number' },
+              timestamp: { type: 'string', format: 'date-time' }
             },
           },
         },
       },
     },
-    handler: async () => {
+    handler: async (request) => {
       return prisma.AQISLogs.findMany({
-        orderBy: { recordedAt: 'desc' },
+        where: {
+          pondId: request.params.pondId
+        },
+        orderBy: { timestamp: 'desc' },
         take: 10,
       });
     },
   });
+
+  fastify.get('/fish-data/latest/:pondId', {
+    schema: {
+      tags: ['Sensor'], 
+      summary: 'Get latest 10 fish log records for a pond',
+      params: {
+        type: 'object',
+        required: ['pondId'],
+        properties: {
+          pondId: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'number' },
+              pondId: { type: 'string' },
+              farmId: { type: 'string' },
+              userId: { type: 'string' },
+              species: { type: 'string' },
+              feedToday: { type: 'number' },
+              fcr: { type: 'number' },
+              growthRate: { type: 'number' },
+              daysInCycle: { type: 'number' },
+              totalStock: { type: 'number' },
+              avgWeight: { type: 'number' }
+            }
+          }
+        }
+      }
+    },
+    handler: async (request) => {
+      return prisma.FishLogs.findMany({
+        where: {
+          pondId: request.params.pondId
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 10
+      });
+    }
+  });
 }
+
+
+
 
 export default fp(sensorRoutes);
