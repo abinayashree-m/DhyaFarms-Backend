@@ -307,7 +307,7 @@ async function authRoutes(fastify, options) {
     },
 
     handler: async (req, reply) => {
-      const { username, password } = req.body;
+      const { username, password, otp } = req.body;
 
       try {
         const user =  await prisma.Users.findFirst({ where: {
