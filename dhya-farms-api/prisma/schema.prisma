@@ -26,12 +26,17 @@ model Users {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now())
   deletedAt  DateTime?
-  oneTimeOTP  String?
-  otpExpire  DateTime? 
   ownedFarms Farms[]
   devices    Device[]
   address    Address[]
   roles      UserRoles[]
+}
+
+model Otp{
+          id        Int @id @default(autoincrement())
+          phone     String
+          code      String
+          expiresAt DateTime
 }
 
 model UserRoles{
@@ -118,7 +123,7 @@ model Ponds {
   id        String   @id @default(uuid())
   name      String
   size      String
-  density   Int
+  density   Int      @default(0)
   species   String
   farmId    String
   farm    Farms     @relation(fields: [farmId], references: [id])
@@ -158,13 +163,13 @@ model FishLogs{
   farmId      String
   userId      String
   species     String
-  feedToday   Float
-  fcr         Float
-  growthRate  Float
-  daysInCycle Int
-  totalStock  Float
-  avgWeight   Float
- createdAt   DateTime @default(now())
+  feedToday   Float    @default(0)
+  fcr         Float    @default(0)
+  growthRate  Float    @default(0)
+  daysInCycle Int      @default(0)
+  totalStock  Float    @default(0)
+  avgWeight   Float    @default(0)
+  createdAt   DateTime @default(now())
 
 }
 
@@ -173,18 +178,18 @@ model ManualLogs {
   pondId      String
   farmId      String
   userId      String
-  do_mg_l     Float
-  temp_c      Float
-  ph          Float
-  ammonia     Float
-  nitrite     Float
-  nitrate     Float
-  salinity    Float
-  turbidity   Float
-  tds         Float
-  orp         Float
-  chlorine    Float
-  water_level Float
+  do_mg_l     Float    @default(0)
+  temp_c      Float    @default(0)
+  ph          Float    @default(0)
+  ammonia     Float    @default(0)
+  nitrite     Float    @default(0)
+  nitrate     Float    @default(0)
+  salinity    Float    @default(0)
+  turbidity   Float    @default(0)
+  tds         Float    @default(0)
+  orp         Float    @default(0)
+  chlorine    Float    @default(0)
+  water_level Float    @default(0)
 
   createdAt   DateTime @default(now())
 }
@@ -197,21 +202,21 @@ model AQISLogs {
   pondId    String
   farmId    String
 
-  do_mg_l     Float
-  temp_c      Float
-  ph          Float
-  ammonia     Float
-  nitrate     Float
-  nitrite     Float
-  salinity    Float
-  turbidity   Float
-  tds         Float
-  orp         Float
-  chlorine    Float
-  water_level Float
+  do_mg_l     Float    @default(0)
+  temp_c      Float    @default(0)
+  ph          Float    @default(0)
+  ammonia     Float    @default(0)
+  nitrate     Float    @default(0)
+  nitrite     Float    @default(0)
+  salinity    Float    @default(0)
+  turbidity   Float    @default(0)
+  tds         Float    @default(0)
+  orp         Float    @default(0)
+  chlorine    Float    @default(0)
+  water_level Float    @default(0)
 
-  battery_level        Int
-  signal_strength      Int
+  battery_level        Int      @default(0)
+  signal_strength      Int      @default(0)
   location_coordinates Json
 
   isLive    Boolean  @default(false)
@@ -238,18 +243,18 @@ model WeatherLog {
   timestamp DateTime
   farmId    String
 
-  air_temp_c          Float
-  humidity_percent    Float
-  wind_speed_mps      Float
-  wind_direction_deg  Float
-  solar_rotation_deg  Float
-  uvi_index           Int
-  light_intensity_lux Float
-  baro_pressure_hpa   Float
-  rainfall_mm         Float
+  air_temp_c          Float    @default(0)
+  humidity_percent    Float    @default(0)
+  wind_speed_mps      Float    @default(0)
+  wind_direction_deg  Float    @default(0)
+  solar_rotation_deg  Float    @default(0)
+  uvi_index           Int      @default(0)
+  light_intensity_lux Float    @default(0)
+  baro_pressure_hpa   Float    @default(0)
+  rainfall_mm         Float    @default(0)
 
-  battery_level        Int
-  signal_strength      Int
+  battery_level        Int      @default(0)
+  signal_strength      Int      @default(0)
   location_coordinates Json
 
   isLive    Boolean  @default(false)
@@ -263,7 +268,7 @@ model DeviceMetric {
   deviceId     String
   device       Device   @relation(fields: [deviceId], references: [deviceId])
   timestamp    DateTime
-  messageCount Int
+  messageCount Int      @default(0)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
@@ -279,20 +284,20 @@ model DroneSensorLog {
   timestamp DateTime
   pondId    String
 
-  depth_m              Float
-  speed_mps            Float
-  temperature_c        Float
-  battery_level        Int
-  signal_strength_lora Int
+  depth_m              Float    @default(0)
+  speed_mps            Float    @default(0)
+  temperature_c        Float    @default(0)
+  battery_level        Int      @default(0)
+  signal_strength_lora Int      @default(0)
 
-  imu_heading Float
-  imu_yaw     Float
-  imu_pitch   Float
-  imu_roll    Float
+  imu_heading Float    @default(0)
+  imu_yaw     Float    @default(0)
+  imu_pitch   Float    @default(0)
+  imu_roll    Float    @default(0)
 
-  solar_voltage   Float
-  battery_voltage Float
-  charge_percent  Int
+  solar_voltage   Float    @default(0)
+  battery_voltage Float    @default(0)
+  charge_percent  Int      @default(0)
 
   video_type   String
   rx_device    String
@@ -321,10 +326,10 @@ model DroneAIInsight {
   video_url          String?
   infrared_image_url String?
 
-  fish_count_estimate Int
-  fish_size_min_cm    Float
-  fish_size_max_cm    Float
-  fish_size_avg_cm    Float
+  fish_count_estimate Int      @default(0)
+  fish_size_min_cm    Float    @default(0)
+  fish_size_max_cm    Float    @default(0)
+  fish_size_avg_cm    Float    @default(0)
 
   fish_health_anomalies_detected Boolean
   dead_fish_detected             Boolean
@@ -334,15 +339,15 @@ model DroneAIInsight {
   cage_net_damage_detected  Boolean
   sludge_accumulation_level String
   sediment_clarity          String
-  water_visibility_depth_m  Float
+  water_visibility_depth_m  Float    @default(0)
 
   model_version          String
-  processing_duration_ms Int
+  processing_duration_ms Int      @default(0)
   source                 String
 
-  fish_health_confidence Float
-  dead_fish_confidence   Float
-  net_damage_confidence  Float
+  fish_health_confidence Float    @default(0)
+  dead_fish_confidence   Float    @default(0)
+  net_damage_confidence  Float    @default(0)
 
   bounding_boxes Json
 
@@ -405,15 +410,15 @@ model Plan{
   id Int @id @default(autoincrement())
   name String
   subscriptionType String
-  amount Float
-  maxFarms Int
-  maxDevices Int
-  trialPeriod Int
+  amount Float    @default(0)
+  maxFarms Int    @default(0)
+  maxDevices Int  @default(0)
+  trialPeriod Int @default(0)
 }
 
 model Purchases{
   id                Int  @id @default(autoincrement())
-  amount            Float
+  amount            Float    @default(0)
   planId            Int
   dop               DateTime
   status            String
@@ -434,7 +439,7 @@ model Subcription{
   purchaseId  Int
   tenantId    String
   status      String
-  trialPeriod Int
+  trialPeriod Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
   deletedAt DateTime?
@@ -448,7 +453,7 @@ model SubcriptionHistory{
   endDate     DateTime
   purchaseId  Int
   tenantId    String
-  trialPeriod Int
+  trialPeriod Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
   deletedAt DateTime?

@@ -4,10 +4,134 @@ import bcrypt from 'bcrypt';
 import prisma from '../prisma.js';
 import { v4 as uuidv4 } from 'uuid';
 
+import TextLocalSms from '../plugins/textlocalsms.js';
 
-async function authRoutes(fastify, options) {
 
-  
+async function authRoutes(fastify, options) {  
+
+  // 📱 Send OTP route
+  fastify.post('/auth/send-otp', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Send OTP to phone number',
+      body: {
+        type: 'object',
+        required: ['phone'],
+        properties: {
+          phone: { type: 'string', pattern: '[0-9]{10}' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            message: { type: 'string' },
+            otpId: { type: 'string' }
+          }
+        },
+        400: {
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (request, reply) => {
+      const { phone } = request.body;
+
+      try {
+        // Generate 6 digit OTP
+        const otp = Math.floor(100000 + Math.random() * 900000);
+       
+        // Store OTP with 5 min expiry
+        await prisma.Otp.create({
+          data: {
+            phone,
+            code: otp.toString(),
+            expiresAt: new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
+          }
+        });
+
+        // Send OTP via SMS
+        const sms = new TextLocalSms();
+        const message = `Your OTP for Dhya Farms is ${otp}. Valid for 5 minutes.`;
+        await sms.sendSMS([phone], message);
+
+        return {
+          message: 'OTP sent successfully'
+        };
+
+      } catch (error) {
+        console.error('Error sending OTP:', error);
+        return reply.code(400).send({ error: 'Failed to send OTP' });
+      }
+    }
+  });
+/*
+  // ✅ Verify OTP route
+  fastify.post('/auth/verify-otp', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Verify OTP',
+      body: {
+        type: 'object',
+        required: ['otpId', 'code'],
+        properties: {
+          otpId: { type: 'string' },
+          code: { type: 'string', pattern: '[0-9]{6}' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            verified: { type: 'boolean' }
+          }
+        },
+        400: {
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (request, reply) => {
+      const { otpId, code } = request.body;
+
+      try {
+        const otp = await prisma.otp.findUnique({
+          where: { id: otpId }
+        });
+
+        if (!otp) {
+          return reply.code(400).send({ error: 'Invalid OTP ID' });
+        }
+
+        if (otp.expiresAt < new Date()) {
+          return reply.code(400).send({ error: 'OTP has expired' });
+        }
+
+        if (otp.code !== code) {
+          return reply.code(400).send({ error: 'Invalid OTP' });
+        }
+
+        // Delete used OTP
+        await prisma.otp.delete({
+          where: { id: otpId }
+        });
+
+        return { verified: true };
+
+      } catch (error) {
+        console.error('Error verifying OTP:', error);
+        return reply.code(400).send({ error: 'Failed to verify OTP' });
+      }
+    }
+  });
+
+*/  
 
   // 🔐 Register route
   fastify.post('/auth/register', {
@@ -136,6 +260,8 @@ async function authRoutes(fastify, options) {
     },
   });
 
+
+
   // 🔐 Login route
   fastify.post('/auth/login', {
     schema: {
@@ -143,14 +269,16 @@ async function authRoutes(fastify, options) {
       summary: 'Login and get JWT token',
       body: {
         type: 'object',
-        required: ['username', 'password'],
+        required: ['username'],
         properties: {
           username: { type: 'string' },
           password: { type: 'string' },
+          otp: { type: 'string' },
         },
         example: {
           username: 'admin@dhya.in/2342342342',
           password: 'admin@123',
+          otp: '123123',
         },
       },
       response: {
@@ -193,10 +321,35 @@ async function authRoutes(fastify, options) {
           return reply.code(401).send({ error: 'Invalid credentials' });
         }
 
-        const isValid = await bcrypt.compare(password, user.password);
-        
-        if (!isValid) {
-          return reply.code(401).send({ error: 'Invalid credentials' });
+        if (otp){
+           const otprec = await prisma.Otp.findFirst({ where:{
+              AND:[
+                {code: otp},
+                {phone: username}
+              ]
+           }})
+           
+           if (!otprec) {
+            return reply.code(400).send({ error: 'Invalid credentials' });
+          }
+
+          if (otprec.expiresAt < new Date()) {
+            return reply.code(400).send({ error: 'OTP has expired' });
+          }
+  
+           // Delete used OTP
+          await prisma.otp.delete({
+            where: { id: otpId }
+          });
+
+        }
+        else {
+
+          const isValid = await bcrypt.compare(password, user.password);
+          
+          if (!isValid) {
+            return reply.code(401).send({ error: 'Invalid credentials' });
+          }
         }
 
         const token = fastify.jwt.sign({
