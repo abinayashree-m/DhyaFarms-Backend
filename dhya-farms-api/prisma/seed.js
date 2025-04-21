@@ -129,82 +129,225 @@ async function main() {
   });
 
 
-
- 
   // Step 4: Create ponds
-  const [pond1, pond2] = await Promise.all([
-    prisma.Ponds.create({ data: { name: 'Pond A1', farmId: farm1.id, size: '1Acre', density: 100, species: 'Tilapia' } }),
-    prisma.Ponds.create({ data: { name: 'Pond A2', farmId: farm1.id, size: '1Acre', density: 100, species: 'Tilapia' } }),
-  ]);
-
-  const [pond3, pond4] = await Promise.all([
-    prisma.Ponds.create({ data: { name: 'Pond B1', farmId: farm2.id, size: '1Acre', density: 100, species: 'Tilapia' } }),
-    prisma.Ponds.create({ data: { name: 'Pond B2', farmId: farm2.id, size: '1Acre', density: 100, species: 'Tilapia' } }),
-  ]);
-
-  // Step 5: Add devices + sensor data
-  const createDeviceWithSensorData = async (pondId, deviceId) => {
-    const device = await prisma.Device.create({
-      data: {
-        deviceId,
-        type: 'aqis',
-        status: 'active',
-        location: 'Underwater',
-        pondId,
-      },
-    });
-
-    // Create AQISLog entries instead of sensorData
-    const aqisLogs = Array.from({ length: 10 }).map(() => ({
-      deviceId: device.deviceId,
-      timestamp: new Date(),
-      pondId: pondId,
-      farmId: farm1.id,
-      do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)),
-      temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)),
-      ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)),
-      ammonia: parseFloat((Math.random() * 0.5).toFixed(2)),
-      nitrite: parseFloat((Math.random() * 0.5).toFixed(2)),
-      nitrate: parseFloat((Math.random() * 5).toFixed(2)),
-      salinity: parseFloat((Math.random() * 0.5).toFixed(2)),
-      turbidity: parseFloat((Math.random() * 10).toFixed(2)),
-      tds: parseFloat((Math.random() * 100).toFixed(2)),
-      orp: parseFloat((Math.random() * 100).toFixed(2)),
-      chlorine: parseFloat((Math.random() * 0.1).toFixed(2)),
-      water_level: parseFloat((Math.random() * 100).toFixed(2)),
-      battery_level: Math.floor(Math.random() * 100),
-      signal_strength: Math.floor(Math.random() * 100),
-      location_coordinates: { lat: 0, lng: 0 },
-      isLive: false
-    }));
-
-    // Create AQISLog entries one by one since createMany requires all fields
-    for (const log of aqisLogs) {
-      await prisma.AQISLogs.create({
-        data: log
+  
+  const farms = await prisma.Farms.findMany({
+    select: { id: true, name: true }
+  });
+  
+  if (farms.length === 0) {
+    console.log('❌ No farms found! Please run the main seed script first.');
+    return;
+  }
+  
+  console.log(`Found ${farms.length} farms for pond assignment`);
+  
+  
+  const species = await prisma.Species.findMany();
+  const pondSizes = await prisma.PondSizes.findMany();
+  const getRandomItem = (array) => array[Math.floor(Math.random() * array.length)];
+  const pondsToCreate = [];
+  for (const farm of farms) {
+    // Create 3-5 ponds per farm
+    const pondCount = Math.floor(Math.random() * 3) + 3;
+    console.log("pond count "+ pondCount);
+    
+    for (let i = 1; i <= pondCount; i++) {
+      const randomSpecies = getRandomItem(species);
+      const randomSize = getRandomItem(pondSizes);
+      
+      // Calculate random values for pond metrics
+      const density = Math.floor(Math.random() * 100) + 50; // 50-150
+      const avgWeight = parseFloat((Math.random() * 2 + 0.5).toFixed(2)); // 0.5-2.5kg
+      const growthRate = parseFloat((Math.random() * 0.5 + 0.1).toFixed(2)); // 0.1-0.6
+      const feedToday = parseFloat((Math.random() * 10 + 5).toFixed(2)); // 5-15kg
+      const fcr = parseFloat((Math.random() * 1 + 1.2).toFixed(2)); // 1.2-2.2
+      const daysInCycle = Math.floor(Math.random() * 60) + 30; // 30-90 days
+      const totalStock = parseFloat((Math.random() * 1000 + 500).toFixed(2)); // 500-1500kg
+      
+      // Create last feed date (random within last 3 days)
+      const lastFeed = new Date();
+      lastFeed.setHours(lastFeed.getHours() - Math.floor(Math.random() * 72));
+      
+      pondsToCreate.push({
+        name: `Pond ${farm.name.substring(0, 1)}${randomSpecies.speciesType.substring(0, 2)}${i}`,
+        size: randomSize.sizeType,
+        density: density,
+        species: randomSpecies.speciesType,
+        lastFeed: lastFeed,
+        avgWeight: avgWeight,
+        growthRate: growthRate,
+        feedToday: feedToday,
+        fcr: fcr,
+        daysInCycle: daysInCycle,
+        totalStock: totalStock,
+        farmId: farm.id
       });
     }
+  }
+  
+  // Create all ponds in database
+  const createdPonds = await Promise.all(
+    pondsToCreate.map(pondData => 
+      prisma.Ponds.create({ data: pondData })
+    )
+  );
+  
+  console.log(`✅ Created ${createdPonds.length} ponds across ${farms.length} farms`);
 
-    // Create DeviceAlert instead of supportTicket
+  
+ 
+  // const [pond1, pond2] = await Promise.all([
+  //   prisma.Ponds.create({ data: { 
+  //     name: 'Pond A1', 
+  //     farmId: farm1.id, 
+  //     size: '1Acre', 
+  //     density: 100, 
+  //     species: 'Tilapia',
+  //     lastFeed: lastFeed,
+  //     avgWeight: avgWeight,
+  //     growthRate: growthRate,
+  //     feedToday: feedToday,
+  //     fcr: fcr,
+  //     daysInCycle: daysInCycle,
+  //     totalStock: totalStock,
+  //    } }),
+  //   prisma.Ponds.create({ data: { name: 'Pond A2', farmId: farm1.id, size: '1Acre', density: 100, species: 'Rohu' } }),
+  // ]);
+
+  // const [pond3, pond4] = await Promise.all([
+  //   prisma.Ponds.create({ data: { name: 'Pond B1', farmId: farm2.id, size: '1Acre', density: 100, species: 'Tilapia' } }),
+  //   prisma.Ponds.create({ data: { name: 'Pond B2', farmId: farm2.id, size: '1Acre', density: 100, species: 'Catla' } }),
+  // ]);
+
+  // Step 5: Add devices + sensor data
+
+  for (const pond of createdPonds) {
+    // Create 1-2 devices per pond
+    const deviceCount = Math.floor(Math.random() * 2) + 1;
+    
+    for (let i = 1; i <= deviceCount; i++) {
+      const deviceId = `device-${pond.name.replace(/\s+/g, '-').toLowerCase()}-${i}`;
+      console.log(deviceId);
+      // Create the device
+      const device = await prisma.Device.create({
+        data: {
+          deviceId: deviceId,
+          type: 'aqis',
+          status: 'active',
+          location: 'Underwater',
+          pondId: pond.id
+        }
+      });
+
+         // Create DeviceAlert instead of supportTicket
     await prisma.DeviceAlert.create({
       data: {
         deviceId: device.deviceId,
         message: 'Sensor needs calibration',
       },
     });
-  };
+      
+      // Create some sample AQIS logs
+      const logsCount = 24; // 24 hours worth of data
+      const now = new Date();
+      
+      for (let j = 0; j < logsCount; j++) {
+        const logTime = new Date(now);
+        logTime.setHours(now.getHours() - j);
+        
+        await prisma.AQISLogs.create({
+          data: {
+            deviceId: device.deviceId,
+            timestamp: logTime,
+            pondId: pond.id,
+            farmId: pond.farmId,
+            do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)),
+            temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)),
+            ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)),
+            ammonia: parseFloat((Math.random() * 0.5).toFixed(2)),
+            nitrite: parseFloat((Math.random() * 0.5).toFixed(2)),
+            nitrate: parseFloat((Math.random() * 5).toFixed(2)),
+            salinity: parseFloat((Math.random() * 0.5).toFixed(2)),
+            turbidity: parseFloat((Math.random() * 10).toFixed(2)),
+            tds: parseFloat((Math.random() * 100).toFixed(2)),
+            orp: parseFloat((Math.random() * 100).toFixed(2)),
+            chlorine: parseFloat((Math.random() * 0.1).toFixed(2)),
+            water_level: parseFloat((Math.random() * 100).toFixed(2)),
+            battery_level: Math.floor(Math.random() * 100),
+            signal_strength: Math.floor(Math.random() * 100),
+            location_coordinates: { lat: 0, lng: 0 },
+            isLive: j === 0 // Only the most recent reading is live
+          }
+        });
+      }
+      
+      console.log(`✅ Created device ${deviceId} with ${logsCount} logs for pond ${pond.name}`);
+    }
+  }
+
+  // const createDeviceWithSensorData = async (pondId, deviceId) => {
+  //   const device = await prisma.Device.create({
+  //     data: {
+  //       deviceId,
+  //       type: 'aqis',
+  //       status: 'active',
+  //       location: 'Underwater',
+  //       pondId,
+  //     },
+  //   });
+
+    // Create AQISLog entries instead of sensorData
+    // const aqisLogs = Array.from({ length: 10 }).map(() => ({
+    //   deviceId: device.deviceId,
+    //   timestamp: new Date(),
+    //   pondId: pondId,
+    //   farmId: farm1.id,
+    //   do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)),
+    //   temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)),
+    //   ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)),
+    //   ammonia: parseFloat((Math.random() * 0.5).toFixed(2)),
+    //   nitrite: parseFloat((Math.random() * 0.5).toFixed(2)),
+    //   nitrate: parseFloat((Math.random() * 5).toFixed(2)),
+    //   salinity: parseFloat((Math.random() * 0.5).toFixed(2)),
+    //   turbidity: parseFloat((Math.random() * 10).toFixed(2)),
+    //   tds: parseFloat((Math.random() * 100).toFixed(2)),
+    //   orp: parseFloat((Math.random() * 100).toFixed(2)),
+    //   chlorine: parseFloat((Math.random() * 0.1).toFixed(2)),
+    //   water_level: parseFloat((Math.random() * 100).toFixed(2)),
+    //   battery_level: Math.floor(Math.random() * 100),
+    //   signal_strength: Math.floor(Math.random() * 100),
+    //   location_coordinates: { lat: 0, lng: 0 },
+    //   isLive: false
+    // }));
+
+    // Create AQISLog entries one by one since createMany requires all fields
+    // for (const log of aqisLogs) {
+    //   await prisma.AQISLogs.create({
+    //     data: log
+    //   });
+    // }
+
+    // // Create DeviceAlert instead of supportTicket
+    // await prisma.DeviceAlert.create({
+    //   data: {
+    //     deviceId: device.deviceId,
+    //     message: 'Sensor needs calibration',
+    //   },
+    // });
+  
 
   // Step 6: Populate ponds
-  await Promise.all([
-    createDeviceWithSensorData(pond1.id, 'device-a1'),
-    createDeviceWithSensorData(pond1.id, 'device-a2'),
-    createDeviceWithSensorData(pond2.id, 'device-a3'),
-    createDeviceWithSensorData(pond2.id, 'device-a4'),
-    createDeviceWithSensorData(pond3.id, 'device-b1'),
-    createDeviceWithSensorData(pond3.id, 'device-b2'),
-    createDeviceWithSensorData(pond4.id, 'device-b3'),
-    createDeviceWithSensorData(pond4.id, 'device-b4'),
-  ]);
+  // await Promise.all([
+  //   createDeviceWithSensorData(pond1.id, 'device-a1'),
+  //   createDeviceWithSensorData(pond1.id, 'device-a2'),
+  //   createDeviceWithSensorData(pond2.id, 'device-a3'),
+  //   createDeviceWithSensorData(pond2.id, 'device-a4'),
+  //   createDeviceWithSensorData(pond3.id, 'device-b1'),
+  //   createDeviceWithSensorData(pond3.id, 'device-b2'),
+  //   createDeviceWithSensorData(pond4.id, 'device-b3'),
+  //   createDeviceWithSensorData(pond4.id, 'device-b4'),
+  // ]);
 
   console.log('✅ Multi-tenant seed data inserted successfully.');
 }

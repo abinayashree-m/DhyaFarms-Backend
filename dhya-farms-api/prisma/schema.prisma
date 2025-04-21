@@ -120,17 +120,24 @@ model Species {
 
 
 model Ponds {
-  id        String   @id @default(uuid())
-  name      String
-  size      String
-  density   Int      @default(0)
-  species   String
-  farmId    String
-  farm    Farms     @relation(fields: [farmId], references: [id])
-  devices Device[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  id          String   @id @default(uuid())
+  name        String
+  size        String
+  density     Int      @default(0)
+  species     String
+  lastFeed     DateTime?
+  avgWeight   Float?   @default(0)
+  growthRate  Float?   @default(0)
+  feedToday   Float    @default(0)
+  fcr         Float    @default(0)
+  daysInCycle Int      @default(0)
+  totalStock  Float    @default(0)
+  farmId      String
+  farm        Farms     @relation(fields: [farmId], references: [id])
+  devices     Device[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+  deletedAt   DateTime?
 
 }
 
@@ -165,7 +172,6 @@ model FishLogs{
   species     String
   feedToday   Float    @default(0)
   fcr         Float    @default(0)
-  growthRate  Float    @default(0)
   daysInCycle Int      @default(0)
   totalStock  Float    @default(0)
   avgWeight   Float    @default(0)

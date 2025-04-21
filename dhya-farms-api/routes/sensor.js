@@ -200,6 +200,46 @@ async function sensorRoutes(fastify, options) {
                   avgWeight: pond.fish.avg_weight,
                 }
               });
+
+              let dat = {};
+              if(pond.fish.avg_weight){
+                dat[avgWeight] = pond.fish.avg_weight;
+              }
+
+              if(pond.fish.days_in_cycle){
+                dat[daysInCycle] = pond.fish.days_in_cycle;
+              }
+
+              if(pond.fish.total_stock){
+                dat[totalStock] = pond.fish.total_stock;
+              }
+
+              if(pond.fish.feed_today)
+              {
+                const pondinfo = await prisma.ponds.findUnique({
+                  where:{
+                    id: pondId
+                  }
+                })
+                 const lastfeed = new Date(pondinfo.lastFeed);
+                 const todsy = new Date();
+                 const numofdays = Math.floor((today -  lastfeed) / (1000 * 60 * 60 * 24));
+                 
+                 const growthrate = (numofdays > 0) ?pondinfo.avgWeight/numofdays: pondinfo.growthRate;
+
+                 dat[lastFeed] = today;
+                 dat[growthRate] = growthrate ;
+                
+              }
+
+              if(dat){
+                  prisma.ponds.update({
+                    where:{
+                        id: pond.pondId
+                    },
+                    data: dat,
+                  })
+              }
               createdLogs.push(fishLog);
             }
           })
