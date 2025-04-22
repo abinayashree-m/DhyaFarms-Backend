@@ -60,9 +60,11 @@ async function sensorRoutes(fastify, options) {
     preHandler: [fastify.authenticate],
     handler: async (req, res) => {
       const { farmId, devices } = req.body;
+      
       const createdLogs = await Promise.all(
-        devices.map(device => 
-          prisma.AQISLogs.create({
+        devices.map(async device => {
+          // Create AQIS log
+          const aqisLog = await prisma.AQISLogs.create({
             data: {
               pondId: device.pondId,
               deviceId: device.deviceId,
@@ -85,9 +87,36 @@ async function sensorRoutes(fastify, options) {
               signal_strength: device.signal_strength,
               isLive: device.isLive || false
             }
-          })
-        )
+          });
+
+          // Update pond data
+          const updateData = {};
+          if (device.do_mg_l) updateData.do_mg_l = device.do_mg_l;
+          if (device.temp_c) updateData.temp_c = device.temp_c;
+          if (device.ph) updateData.ph = device.ph;
+          if (device.ammonia) updateData.ammonia = device.ammonia;
+          if (device.nitrate) updateData.nitrate = device.nitrate;
+          if (device.nitrite) updateData.nitrite = device.nitrite;
+          if (device.salinity) updateData.salinity = device.salinity;
+          if (device.turbidity) updateData.turbidity = device.turbidity;
+          if (device.tds) updateData.tds = device.tds;
+          if (device.orp) updateData.orp = device.orp;
+          if (device.chlorine) updateData.chlorine = device.chlorine;
+          if (device.water_level) updateData.water_level = device.water_level;
+
+          if (Object.keys(updateData).length > 0) {
+            await prisma.Ponds.update({
+              where: {
+                id: device.pondId
+              },
+              data: updateData
+            });
+          }
+
+          return aqisLog;
+        })
       );
+
       return createdLogs;
     }
   });
@@ -164,6 +193,8 @@ async function sensorRoutes(fastify, options) {
       try {
         await Promise.all(
           ponds.map(async pond => {
+
+            let updateData = {};
             if(pond.water) {
               const waterLog = await prisma.ManualLogs.create({
                 data: {
@@ -184,6 +215,44 @@ async function sensorRoutes(fastify, options) {
                   water_level: pond.water.water_level || 0
                 }
               });
+
+              if(pond.water.do_mg_l){
+                updateData.do_mg_l = pond.water.do_mg_l; 
+              }
+              if(pond.water.temp_c){
+                updateData.temp_c = pond.water.temp_c;
+              }
+              if(pond.water.ph){
+                updateData.ph = pond.water.ph;
+              }
+              if(pond.water.ammonia){
+                updateData.ammonia = pond.water.ammonia;
+              }
+              if(pond.water.nitrate){
+                updateData.nitrate = pond.water.nitrate;
+              }
+              if(pond.water.nitrite){
+                updateData.nitrite = pond.water.nitrite;
+              }
+              if(pond.water.salinity){
+                updateData.salinity = pond.water.salinity;
+              }
+              if(pond.water.turbidity){
+                updateData.turbidity = pond.water.turbidity;
+              }
+              if(pond.water.tds){
+                updateData.tds = pond.water.tds;
+              }
+              if(pond.water.orp){
+                updateData.orp = pond.water.orp;
+              }
+              if(pond.water.chlorine){
+                updateData.chlorine = pond.water.chlorine;
+              }
+              if(pond.water.water_level){
+                updateData.water_level = pond.water.water_level;
+              }
+
               createdLogs.push(waterLog);
             }
             
@@ -201,7 +270,7 @@ async function sensorRoutes(fastify, options) {
                 }
               });
 
-              let updateData = {};
+            
               
               if(pond.fish.avg_weight) {
                 updateData.avgWeight = pond.fish.avg_weight;
@@ -236,16 +305,19 @@ async function sensorRoutes(fastify, options) {
                 updateData.growthRate = growthRate;
               }
 
-              if(Object.keys(updateData).length > 0) {
-                await prisma.Ponds.update({
-                  where: {
-                    id: pond.pondId
-                  },
-                  data: updateData
-                });
-              }
+            
               createdLogs.push(fishLog);
             }
+
+            if(Object.keys(updateData).length > 0) {
+              await prisma.Ponds.update({
+                where: {
+                  id: pond.pondId
+                },
+                data: updateData
+              });
+            }
+
           })
         );
 
