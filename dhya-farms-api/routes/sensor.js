@@ -139,7 +139,7 @@ async function sensorRoutes(fastify, options) {
                 pondId: { type: 'string' },
                 water: {
                   type: 'object',
-                  required: ['do_mg_l', 'temp_c', 'ph'],
+                  //required: ['do_mg_l', 'temp_c', 'ph'],
                   properties: {
                     do_mg_l: { type: 'number' },
                     temp_c: { type: 'number' },
@@ -157,7 +157,7 @@ async function sensorRoutes(fastify, options) {
                 },
                 fish: {
                   type: 'object',
-                  required: ['species', 'feed_today', 'days_in_cycle', 'total_stock', 'avg_weight'],
+                  required: ['species'],
                   properties: {
                     species: { type: 'string' },
                     feed_today: { type: 'number' },
