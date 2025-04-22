@@ -4,7 +4,6 @@ import prisma from '../prisma.js'; // 👈 make sure this is using .js extension
 
 async function sensorRoutes(fastify, options) {
   
-
   fastify.post('/sensor-data/aqis', {
     schema: {
       tags: ['Sensor'],
@@ -135,7 +134,7 @@ async function sensorRoutes(fastify, options) {
             type: 'array',
             items: {
               type: 'object',
-              required: ['pondId', 'water', 'fish'],
+              required: ['pondId'],
               properties: {
                 pondId: { type: 'string' },
                 water: {
