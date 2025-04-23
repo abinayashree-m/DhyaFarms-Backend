@@ -427,3 +427,6 @@ async function sensorRoutes(fastify, options) {
 
 
 export default fp(sensorRoutes);
+
+
+
