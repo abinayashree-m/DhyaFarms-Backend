@@ -14,8 +14,8 @@ yarn-debug.log*
 yarn-error.log*
 
 # Docker-related
-**/Dockerfile
-.dockerignore
+#**/Dockerfile
+#.dockerignore
 
 # Ignore compiled output (just in case)
 dist/

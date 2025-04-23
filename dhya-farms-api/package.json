@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "generate": "prisma generate",
-    "studio": "prisma studio",
-    "validate": "prisma validate"
+    "migrate": "node ./node_modules/prisma/build/index.js migrate dev --name init",
+    "seed": "node ./node_modules/prisma/build/index.js db seed",
+    "setup": "npm run migrate && npm run seed && npm run dev"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
