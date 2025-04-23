@@ -7,7 +7,7 @@
     "dev": "node server.js",
     "migrate": "node ./node_modules/prisma/build/index.js migrate dev --name init",
     "seed": "node ./node_modules/prisma/build/index.js db seed",
-    "setup": "npm run migrate && npm run seed"
+    "setup": "npm run migrate && npm run seed && npm run dev"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
