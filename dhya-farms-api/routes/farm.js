@@ -112,7 +112,7 @@ async function farmRoutes(fastify, options) {
     handler: async (req, reply) => {
       const farms = await prisma.Farms.findMany({
         where: { ownerId: req.user.id },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: 'asc' },
       });
       return farms;
     },
