@@ -8,6 +8,7 @@ import cors from '@fastify/cors';
 import prismaPlugin from './plugins/prisma.js';
 
 
+
 // ✅ Plugins
 import swaggerPlugin from './plugins/swagger.js';
 import jwtPlugin from './plugins/jwt.js';
@@ -22,6 +23,7 @@ import pondRoutes from './routes/pond.js';
 import deviceRoutes from './routes/device.js';
 import userRoutes from './routes/user.js';
 import hubRoutes from './routes/hub.js';
+
 
 // ✅ Fastify Instance
 const fastify = Fastify({
