@@ -1,20 +1,19 @@
-// routes/support.js
 import fp from 'fastify-plugin';
-import prisma from '../prisma.js'; // Ensure your prisma file uses `export default`
+import prisma from '../prisma.js';
 
 async function supportRoutes(fastify, options) {
-  // 🆕 POST /support-tickets
   fastify.post('/support-tickets', {
     schema: {
       tags: ['Support'],
       summary: 'Create a support ticket',
       body: {
         type: 'object',
-        required: ['deviceId', 'issue'],
+        required: ['deviceId', 'issue', 'userId'],
         properties: {
           deviceId: { type: 'string' },
+          userId: { type: 'string' }, // <-- Added userId
           issue: { type: 'string' },
-          screenshotUrl: { type: 'string', nullable: true },
+          screenshotUrl: { type: 'string' },
           severity: {
             type: 'string',
             enum: ['low', 'medium', 'high'],
@@ -26,8 +25,9 @@ async function supportRoutes(fastify, options) {
         201: {
           type: 'object',
           properties: {
-            id: { type: 'string' },
+            id: { type: 'number' },
             deviceId: { type: 'string' },
+            userId: { type: 'string' },
             issue: { type: 'string' },
             screenshotUrl: { type: 'string' },
             severity: { type: 'string' },
@@ -37,12 +37,11 @@ async function supportRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const ticket = await prisma.supportTicket.create({ data: req.body });
+      const ticket = await prisma.support.create({ data: req.body });
       reply.code(201).send(ticket);
     },
   });
 
-  // 📄 GET /support-tickets
   fastify.get('/support-tickets', {
     schema: {
       tags: ['Support'],
@@ -53,8 +52,9 @@ async function supportRoutes(fastify, options) {
           items: {
             type: 'object',
             properties: {
-              id: { type: 'string' },
+              id: { type: 'number' },
               deviceId: { type: 'string' },
+              userId: { type: 'string' },
               issue: { type: 'string' },
               screenshotUrl: { type: 'string' },
               severity: { type: 'string' },
@@ -65,9 +65,7 @@ async function supportRoutes(fastify, options) {
       },
     },
     handler: async () => {
-      return prisma.supportTicket.findMany({
-        orderBy: { createdAt: 'desc' },
-      });
+      return prisma.support.findMany({ orderBy: { createdAt: 'desc' } });
     },
   });
 }

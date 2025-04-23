@@ -30,6 +30,7 @@ model Users {
   devices    Device[]
   address    Address[]
   roles      UserRoles[]
+  supports   Support[]
 }
 
 model Otp{
@@ -476,3 +477,19 @@ model SubcriptionHistory{
   updatedAt DateTime @default(now())
   deletedAt DateTime?
 }
+
+model Support {
+  id            Int      @id @default(autoincrement())
+  userId        string    
+  user          Users    @relation(fields: [userId], references: [id])
+  deviceId      String
+  issue         String
+  screenshotUrl String
+  severity      String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+ 
+  device        Device   @relation(fields: [deviceId], references: [deviceId])
+}
+
+
