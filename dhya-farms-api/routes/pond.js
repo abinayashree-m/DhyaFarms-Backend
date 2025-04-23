@@ -126,6 +126,162 @@ async function pondRoutes(fastify, options) {
     },
   });
 
+
+  fastify.get('/ponds/:id/logs', {
+    schema: {
+      tags: ['Pond'],
+      summary: 'Get a single pond by ID',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          id: { type: 'string' },
+        },
+      },
+      querystring: {
+        type: 'object',
+        properties: {
+          seldate: { type: 'string'},
+        },
+      },
+    },
+    preHandler: [fastify.authenticate],
+    handler: async (req) => {
+      const { id } = req.params;
+      const seldate = req.query.seldate;
+
+      let retval = {};
+      
+      if(seldate == 'today'){
+        const aqisLogs = await prisma.AQISLogs.findMany({
+          where: {
+            pondId: id,
+            createdAt: {
+              gte: new Date(new Date().setHours(0, 0, 0, 0)), // Start of today
+              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
+            }
+          },
+          select: {
+            id: true,
+            createdAt: true,
+            do_mg_l: true,
+            temp_c: true,
+            ph: true,
+            ammonia: true,
+            nitrite: true,
+            nitrate: true,
+            salinity: true,
+            turbidity: true,
+            tds: true,
+            orp: true,
+            chlorine: true,
+            water_level: true,
+            type: true
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        const manualLogs = await prisma.ManualLogs.findMany({
+          where: {
+            pondId: id,
+            createdAt: {
+              gte: new Date(new Date().setHours(0, 0, 0, 0)), // Start of today
+              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
+            }
+          },
+          select: {
+            id: true,
+            createdAt: true,
+            do_mg_l: true,
+            temp_c: true,
+            ph: true,
+            ammonia: true,
+            nitrite: true,
+            nitrate: true,
+            salinity: true,
+            turbidity: true,
+            tds: true,
+            orp: true,
+            chlorine: true,
+            water_level: true,
+            type: true
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        // Combine and sort all logs
+        const allLogs = [...aqisLogs, ...manualLogs].sort((a, b) => b.createdAt - a.createdAt);
+        retval.logs = allLogs;
+
+      } else if(seldate == 'last7'){
+        const aqisLogs = await prisma.AQISLogs.findMany({
+          where: {
+            pondId: id,
+            createdAt: {
+              gte: new Date(new Date().setDate(new Date().getDate() - 7)), // 7 days ago
+              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
+            }
+          },
+          select: {
+            id: true,
+            createdAt: true,
+            do_mg_l: true,
+            temp_c: true,
+            ph: true,
+            ammonia: true,
+            nitrite: true,
+            nitrate: true,
+            salinity: true,
+            turbidity: true,
+            tds: true,
+            orp: true,
+            chlorine: true,
+            water_level: true,
+            type: true
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        const manualLogs = await prisma.ManualLogs.findMany({
+          where: {
+            pondId: id,
+            createdAt: {
+              gte: new Date(new Date().setDate(new Date().getDate() - 7)), // 7 days ago
+              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
+            }
+          },
+          select: {
+            id: true,
+            createdAt: true,
+            do_mg_l: true,
+            temp_c: true,
+            ph: true,
+            ammonia: true,
+            nitrite: true,
+            nitrate: true,
+            salinity: true,
+            turbidity: true,
+            tds: true,
+            orp: true,
+            chlorine: true,
+            water_level: true,
+            type: true
+          },
+          orderBy: { createdAt: 'desc' }
+        });
+
+        // Combine and sort all logs
+        const allLogs = [...aqisLogs, ...manualLogs].sort((a, b) => b.createdAt - a.createdAt);
+        retval.logs = allLogs;
+      }
+
+      return retval;
+    },
+  });
+
+
+
   // 🟢 GET single pond by ID
   fastify.get('/ponds/:id', {
     schema: {
@@ -238,6 +394,50 @@ async function pondRoutes(fastify, options) {
       });
 
       reply.code(201).send(pond);
+    },
+  });
+
+  // 🔴 DELETE pond by ID
+  fastify.delete('/ponds/:id', {
+    schema: {
+      tags: ['Pond'],
+      summary: 'Delete a pond by ID',
+      security: [{ bearerAuth: [] }],
+      params: {
+        type: 'object',
+        required: ['id'],
+        properties: {
+          id: { type: 'string' },
+        },
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            message: { type: 'string' },
+          },
+        },
+      },
+    },
+    preHandler: [fastify.authenticate],
+    handler: async (req, reply) => {
+      const { id } = req.params;
+
+      // First check if pond exists
+      const pond = await prisma.Ponds.findUnique({
+        where: { id },
+      });
+
+      if (!pond) {
+        throw new Error('Pond not found');
+      }
+
+      // Delete the pond
+      await prisma.Ponds.delete({
+        where: { id },
+      });
+
+      return { message: 'Pond deleted successfully' };
     },
   });
 }

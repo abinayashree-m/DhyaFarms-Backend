@@ -286,6 +286,37 @@ async function main() {
     }
   }
 
+  // Create manual logs for each pond
+  for (const pond of createdPonds) {
+    // Create 5 manual logs per pond
+    for (let i = 0; i < 5; i++) {
+      const logTime = new Date();
+      logTime.setHours(logTime.getHours() - (i * 24)); // One log per day for the last 5 days
+
+      await prisma.ManualLogs.create({
+        data: {
+          pondId: pond.id,
+          farmId: pond.farmId,
+          userId: admin.id, // Using admin user for manual logs
+          do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)), // 4-8 mg/L
+          temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)), // 25-30°C
+          ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)), // 6.5-8.0
+          ammonia: parseFloat((Math.random() * 0.5).toFixed(2)), // 0-0.5 mg/L
+          nitrite: parseFloat((Math.random() * 0.5).toFixed(2)), // 0-0.5 mg/L
+          nitrate: parseFloat((Math.random() * 5).toFixed(2)), // 0-5 mg/L
+          salinity: parseFloat((Math.random() * 0.5).toFixed(2)), // 0-0.5 ppt
+          turbidity: parseFloat((Math.random() * 10).toFixed(2)), // 0-10 NTU
+          tds: parseFloat((Math.random() * 100).toFixed(2)), // 0-100 mg/L
+          orp: parseFloat((Math.random() * 100).toFixed(2)), // 0-100 mV
+          chlorine: parseFloat((Math.random() * 0.1).toFixed(2)), // 0-0.1 mg/L
+          water_level: parseFloat((Math.random() * 100).toFixed(2)), // 0-100%
+          createdAt: logTime
+        }
+      });
+    }
+    console.log(`✅ Created 5 manual logs for pond ${pond.name}`);
+  }
+
   // const createDeviceWithSensorData = async (pondId, deviceId) => {
   //   const device = await prisma.Device.create({
   //     data: {

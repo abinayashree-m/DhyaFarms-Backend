@@ -35,7 +35,7 @@ class TextLocalSms{
             message:encoded_message,
             'test': process.env.DEBUG || false,
         };
-        let result = await callApi('POST',url,body);
+        let result = await this.callApi('POST',url,body);
         return result;
     }
 }
