@@ -5,21 +5,13 @@ services:
     build: .
     ports:
       - "3000:3000"
-    env_file:
-      - .env
-    depends_on:
-      - postgres
-
-  postgres:
-    image: postgres:14
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
-      POSTGRES_DB: dhya_clean
-    volumes:
-      - pgdata:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+      - NODE_ENV=develop
+      - DATABASE_URL=postgresql://postgres:root@host.docker.internal:5432/dhya_farms_db
+      - JWT_SECRET=supersecret
+      - PORT=3000
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   pgdata:

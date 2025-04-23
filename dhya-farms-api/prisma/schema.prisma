@@ -132,7 +132,7 @@ model Ponds {
   fcr           Float?    @default(0)
   daysInCycle   Int?      @default(0)
   totalStock    Float?    @default(0)
-   do_mg_l      Float?    @default(0)
+  do_mg_l      Float?    @default(0)
   temp_c        Float?    @default(0)
   ph            Float?    @default(0)
   ammonia       Float?    @default(0)
