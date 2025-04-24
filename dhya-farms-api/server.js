@@ -8,6 +8,7 @@ import cors from '@fastify/cors';
 import prismaPlugin from './plugins/prisma.js';
 
 
+
 // ✅ Plugins
 import swaggerPlugin from './plugins/swagger.js';
 import jwtPlugin from './plugins/jwt.js';
@@ -23,6 +24,7 @@ import deviceRoutes from './routes/device.js';
 import userRoutes from './routes/user.js';
 import hubRoutes from './routes/hub.js';
 
+
 // ✅ Fastify Instance
 const fastify = Fastify({
   logger: true,
@@ -36,6 +38,8 @@ const fastify = Fastify({
       origin: [
         'http://localhost:5173',
         'https://dhya-farms-front-end.vercel.app',
+        'http://192.168.0.114',
+        'https://dhyafarms-backend.onrender.com'
       ],
       credentials: true,
     });
@@ -73,6 +77,24 @@ const fastify = Fastify({
         error: err.message || 'Internal Server Error',
       });
     });
+
+    const gracefulShutdown = async () => {
+      console.log('Shutting down gracefully...')
+      
+      try {
+        // Close the server, stop accepting new connections
+        await fastify.close()
+        console.log('Server closed successfully')
+        process.exit(0)
+      } catch (err) {
+        console.error('Error during shutdown:', err)
+        process.exit(1)
+      }
+    }
+
+        // Listen for termination signals
+    process.on('SIGTERM', gracefulShutdown)
+    process.on('SIGINT', gracefulShutdown)
 
     // ✅ Start server
     const PORT = Number(process.env.PORT) || 3000;

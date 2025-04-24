@@ -4,7 +4,13 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "node server.js",
+    "migrate": "node ./node_modules/prisma/build/index.js migrate dev --name init",
+    "seed": "node ./node_modules/prisma/build/index.js db seed",
+    "setup": "npm run migrate && npm run seed && npm run dev"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
   },
   "keywords": [],
   "author": "",
@@ -24,8 +30,15 @@
     "fastify-plugin": "^5.0.1",
     "fastify-swagger": "^5.1.1",
     "jsonwebtoken": "^9.0.2",
-    "prisma": "^6.5.0",
+    "request": "^2.88.2",
+    "request-promise": "^4.2.6",
     "uuid": "^11.1.0",
     "ws": "^8.18.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "prisma": "^6.6.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3"
   }
 }

@@ -36,7 +36,7 @@ async function swaggerPlugin(fastify, opts) {
     uiConfig: {
       docExpansion: 'list',
     },
-    staticCSP: true,
+    staticCSP: false, //TODO: changed to false because it static file not loading 
   });
 }
 

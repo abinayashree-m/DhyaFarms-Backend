@@ -2,7 +2,128 @@
 import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
-async function farmRoutes(fastify, options) {
+async function farmRoutes(fastify, opts) {
+  fastify.get('/farm/:farmId/overview', async (request, reply) => {
+    const { farmId } = request.params;
+
+    try {
+      const ponds = await prisma.Ponds.findMany({
+        where: { farmId },
+        include: {
+          devices: true,
+        },
+      });
+
+      if (!ponds || ponds.length === 0) {
+        return reply.code(404).send({ message: 'No ponds found for this farm' });
+      }
+
+      // Variables for calculating averages and counts
+      let doSum = 0, doCount = 0;
+      let tempSum = 0, tempCount = 0;
+      let totalDevices = 0;
+      const fish = [];
+
+      
+      for (const pond of ponds) {
+        if (typeof pond.do_mg_l === 'number') {
+          doSum += pond.do_mg_l;
+          doCount++;
+        }
+
+        if (typeof pond.temp_c === 'number') {
+          tempSum += pond.temp_c;
+          tempCount++;
+        }
+
+        const pondDeviceCount = pond.devices?.length || 0;
+        totalDevices += pondDeviceCount;
+
+        
+        fish.push({
+          species: pond.species,
+          avgWeight: pond.avgWeight,
+          growthRate: pond.growthRate,
+          totalStock: pond.totalStock,
+          fcr: pond.fcr,
+          feedToday: pond.feedToday,
+          daysInCycle: pond.daysInCycle,
+        });
+      }
+
+      const avgDO = doCount ? doSum / doCount : 0;
+      const avgTemp = tempCount ? tempSum / tempCount : 0;
+
+      const response = {
+        pond: {
+          do_mg_l: parseFloat(avgDO.toFixed(2)),
+          temp_c: parseFloat(avgTemp.toFixed(2)),
+          total: ponds.length,
+          devices: totalDevices,
+        },
+        fish:fish, 
+      };
+
+      return reply.send(response);
+    } catch (error) {
+      console.error('Error fetching farm overview:', error);
+      return reply.code(500).send({ message: 'Internal Server Error' });
+    }
+  });
+
+  
+  fastify.get('/farms/types', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get all farms Typs',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              farmType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const farmTypes = await prisma.FarmTypes.findMany();
+      return farmTypes;
+    },
+  });
+
+
+  fastify.get('/farms/sizes', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get all farms sizes',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              sizeType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+    handler: async (req, reply) => {
+      const farmTypes = await prisma.FarmSizes.findMany();
+      return farmTypes;
+    },
+  });
+
+
   // 🧪 Get all farms for current user
   fastify.get('/farms', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
@@ -19,6 +140,10 @@ async function farmRoutes(fastify, options) {
               name: { type: 'string' },
               location: { type: 'string' },
               ownerId: { type: 'string' },
+              farmType: { type: 'string' },
+              farmSize: { type: 'string' },
+              waterSrc: { type: 'string' },
+              notes: { type: 'string' },
               createdAt: { type: 'string' },
             },
           },
@@ -26,12 +151,94 @@ async function farmRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const farms = await prisma.farm.findMany({
+      const farms = await prisma.Farms.findMany({
         where: { ownerId: req.user.id },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: 'asc' },
       });
       return farms;
     },
+  });
+
+  // Get average sensor data for last 30 minutes
+  fastify.get('/farms/:farmId/sensor-avg', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get average sensor data for last 30 minutes',
+      params: {
+        type: 'object',
+        required: ['farmId'],
+        properties: {
+          farmId: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            do_mg_l: { type: 'number' },
+            temp_c: { type: 'number' },
+            ph: { type: 'number' },
+            timestamp: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
+      
+      // Get AQIS logs
+      const aqisLogs = await prisma.AQISLogs.findMany({
+        where: {
+          farmId: req.params.farmId,
+          timestamp: {
+            gte: thirtyMinutesAgo
+          }
+        },
+        select: {
+          do_mg_l: true,
+          temp_c: true,
+          ph: true
+        }
+      });
+
+      // Get manual logs 
+      const manualLogs = await prisma.ManualLogs.findMany({
+        where: {
+          farmId: req.params.farmId,
+          createdAt: {
+            gte: thirtyMinutesAgo
+          }
+        },
+        select: {
+          do_mg_l: true,
+          temp_c: true,
+          ph: true
+        }
+      });
+
+      // Combine logs
+      const allLogs = [...AQISLogss, ...manualLogs];
+
+      if (allLogs.length === 0) {
+        return {
+          do_mg_l: 0,
+          temp_c: 0,
+          ph: 0,
+          timestamp: new Date().toISOString()
+        };
+      }
+
+      // Calculate averages
+      const avgData = {
+        do_mg_l: allLogs.reduce((sum, log) => sum + log.do_mg_l, 0) / allLogs.length,
+        temp_c: allLogs.reduce((sum, log) => sum + log.temp_c, 0) / allLogs.length,
+        ph: allLogs.reduce((sum, log) => sum + log.ph, 0) / allLogs.length,
+        timestamp: new Date().toISOString()
+      };
+
+      return avgData;
+    }
   });
 
   // 🆕 Create new farm
@@ -42,10 +249,17 @@ async function farmRoutes(fastify, options) {
       summary: 'Create a new farm for the current user',
       body: {
         type: 'object',
-        required: ['name'],
+        required: ['name', 'size', 'type', 'watersrc'],
         properties: {
           name: { type: 'string' },
+          size: { type: 'string' },
+          type: { type: 'string' },
+          watersrc: { type: 'string' },
+          latitude: { type: 'string' },
+          longitude: { type: 'string' },
           location: { type: 'string' },
+          notes: { type: 'string' },
+          device: { type: 'string' },
         },
       },
       response: {
@@ -62,12 +276,19 @@ async function farmRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const { name, location } = req.body;
+      const { name, size, type, watersrc, latitude, longitude, location, notes, device } = req.body;
 
-      const farm = await prisma.farm.create({
+      const farm = await prisma.Farms.create({
         data: {
-          name,
-          location,
+          // id: `farm_${uuidv4().split('-')[0]}`,
+          name: name,       
+          latitude: latitude,  
+          longitude: longitude,
+          location: location, 
+          farmSize: size, 
+          farmType: type,
+          waterSrc: watersrc,
+          notes: notes,     
           ownerId: req.user.id, // 🔐 extracted from JWT
         },
       });
@@ -75,6 +296,12 @@ async function farmRoutes(fastify, options) {
       return farm;
     },
   });
+
+
 }
 
+
+
 export default fp(farmRoutes);
+
+
