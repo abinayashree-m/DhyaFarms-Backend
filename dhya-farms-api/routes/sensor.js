@@ -3,7 +3,84 @@ import fp from 'fastify-plugin';
 import prisma from '../prisma.js'; // 👈 make sure this is using .js extension if your prisma file is CommonJS
 
 async function sensorRoutes(fastify, options) {
+
   
+  fastify.post('/sensor-data/weather', {
+    schema: {
+      tags: ['Sensor'],
+      summary: 'Store Weather data every 30 mins',
+      security: [{ bearerAuth: [] }],
+      body: {
+        type: 'object',
+        required: ['farmId', 'station'],
+        properties: {
+          farmId: { type: 'string' },
+          station: {
+            type: 'object',
+            properties:{
+              deviceId: {type: 'string'},
+              air_temp_c: {type: 'number'},
+              wind_speed_mps: {type: 'number'},
+              wind_direction_deg: {type: 'number'},
+              solar_rotation_deg: {type: 'number'},
+              uvi_index: {type: 'number'},
+              light_intensity_lux: {type: 'number'},
+              baro_pressure_hpa: {type: 'number'},
+              rainfall_mm: {type: 'number'},
+              battery_level: {type: 'number'},
+              signal_strength: {type: 'number'},
+               // location_coordinates Json
+               isLive: { type: 'boolean' }
+            }            
+          }
+        }
+      },
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              createdAt: { type: 'string', format: 'date-time' }
+            }
+          }
+        }
+      }
+    },
+    preHandler: [fastify.authenticate],
+    handler: async (req, res) => {
+      const { farmId, station } = req.body;
+
+      const weatherlog = await prisma.weatherLog.create({
+        data:{
+          deviceId: deviceId,
+          // timestamp DateTime
+          farmId: farmId,     
+          air_temp_c: air_temp_c,
+          humidity_percent: humidity_percent,
+          wind_speed_mps: wind_speed_mps,
+          wind_direction_deg:wind_direction_deg,
+          solar_rotation_deg: solar_rotation_deg,
+          uvi_index: uvi_index,
+          light_intensity_lux: light_intensity_lux,
+          baro_pressure_hpa: baro_pressure_hpa,
+          rainfall_mm:  rainfall_mm,
+        
+          battery_level: battery_level,
+          signal_strength: signal_strength,
+          //location_coordinates: location_coordinates,
+        
+          isLive: isLive
+        }
+      });
+
+      return weatherlog;
+    }
+  });
+
+
+
   fastify.post('/sensor-data/aqis', {
     schema: {
       tags: ['Sensor'],
