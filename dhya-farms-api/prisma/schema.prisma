@@ -476,3 +476,15 @@ model SubcriptionHistory{
   updatedAt DateTime @default(now())
   deletedAt DateTime?
 }
+
+model Alerts{
+  id        Int  @id @default(autoincrement())
+  userId    String
+  farmId    String
+  pondId    String
+  alertType String
+  message   String
+  severity  String
+  expiresAt DateTime 
+  createdAt DateTime
+}
