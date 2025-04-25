@@ -2,6 +2,42 @@
 import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
+async function farmRoutes(fastify, options) {
+
+  fastify.get('/farms/watersrcs', {
+    preHandler: [fastify.authenticate], // 🔐 JWT auth
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get all water sources',
+      response: {
+        200: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              srcType: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+      handler: async (req, reply) => {
+        const watersrcs = await prisma.WaterSources.findMany();
+        return watersrcs;
+      },
+    });
+    
+  fastify.get('/farm/:farmId/overview', async (request, reply) => {
+    const { farmId } = request.params;
+
+    try {
+      const ponds = await prisma.Ponds.findMany({
+        where: { farmId },
+        include: {
+          devices: true,
+
 async function farmRoutes(fastify, opts) {
   fastify.get('/farms/:farmId/overview', {
     schema: {
