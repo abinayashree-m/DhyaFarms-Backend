@@ -1,7 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 const prisma = new PrismaClient();
 
-const weatherTrends = async (fastify) => {
+const weatherTrends = async (fastify, options) => {
   fastify.get('/weatherstationtrends/:farmId/:startDate/:endDate', async (request, reply) => {
     const { farmId, startDate, endDate } = request.params;
 
