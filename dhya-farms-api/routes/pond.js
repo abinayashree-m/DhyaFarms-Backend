@@ -43,7 +43,7 @@ async function pondRoutes(fastify, options) {
               id: { type: 'string' },
               name: { type: 'string' },
               speciesType: { type: 'string' },
-            },
+            },..
           },
         },
       },

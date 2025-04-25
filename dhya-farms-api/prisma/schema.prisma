@@ -477,14 +477,26 @@ model SubcriptionHistory{
   deletedAt DateTime?
 }
 
-model Alerts{
+model Notification{
   id        Int  @id @default(autoincrement())
+  user        User      @relation(fields: [userId], references: [id])
   userId    String
+  type      String
   farmId    String
   pondId    String
-  alertType String
+  notifyType String
+  title     String
   message   String
-  severity  String
+  severity  String     
   expiresAt DateTime 
   createdAt DateTime
+}
+
+
+enum Severity {
+  info
+  success
+  warning
+  error
+  critical
 }
