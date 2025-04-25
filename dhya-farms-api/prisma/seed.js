@@ -256,7 +256,7 @@ async function main() {
         const logTime = new Date(now);
         logTime.setHours(now.getHours() - j);
         
-        await prisma.AQISLogs.create({
+       const asqilog =  await prisma.AQISLogs.create({
           data: {
             deviceId: device.deviceId,
             timestamp: logTime,
@@ -280,6 +280,27 @@ async function main() {
             isLive: j === 0 // Only the most recent reading is live
           }
         });
+        
+              await prisma.ponds.update({
+                where:{
+                  id: asqilog.pondId
+                },
+                data:{
+                  do_mg_l: asqilog.do_mg_l,
+                  temp_c: asqilog.do_mg_l,
+                  ph: asqilog.do_mg_l,
+                  ammonia: asqilog.do_mg_l,
+                  nitrite: asqilog.do_mg_l,
+                  nitrate: asqilog.do_mg_l,
+                  salinity: asqilog.do_mg_l,
+                  turbidity: asqilog.do_mg_l,
+                  tds: asqilog.do_mg_l,
+                  orp: asqilog.do_mg_l,
+                  chlorine: asqilog.do_mg_l,
+                  water_level: asqilog.do_mg_l,
+                }
+        
+              })
       }
       
       console.log(`✅ Created device ${deviceId} with ${logsCount} logs for pond ${pond.name}`);
@@ -293,7 +314,7 @@ async function main() {
       const logTime = new Date();
       logTime.setHours(logTime.getHours() - (i * 24)); // One log per day for the last 5 days
 
-      await prisma.ManualLogs.create({
+      const manual = await prisma.ManualLogs.create({
         data: {
           pondId: pond.id,
           farmId: pond.farmId,
@@ -313,6 +334,27 @@ async function main() {
           createdAt: logTime
         }
       });
+
+      await prisma.ponds.update({
+        where:{
+          id: manual.pondId
+        },
+        data:{
+          do_mg_l: manual.do_mg_l,
+          temp_c: manual.do_mg_l,
+          ph: manual.do_mg_l,
+          ammonia: manual.do_mg_l,
+          nitrite: manual.do_mg_l,
+          nitrate: manual.do_mg_l,
+          salinity: manual.do_mg_l,
+          turbidity: manual.do_mg_l,
+          tds: manual.do_mg_l,
+          orp: manual.do_mg_l,
+          chlorine: manual.do_mg_l,
+          water_level: manual.do_mg_l,
+        }
+
+      })
     }
     console.log(`✅ Created 5 manual logs for pond ${pond.name}`);
   }
