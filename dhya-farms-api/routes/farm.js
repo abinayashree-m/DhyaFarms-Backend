@@ -3,72 +3,126 @@ import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
 async function farmRoutes(fastify, opts) {
-  fastify.get('/farm/:farmId/overview', async (request, reply) => {
-    const { farmId } = request.params;
-
-    try {
-      const ponds = await prisma.Ponds.findMany({
-        where: { farmId },
-        include: {
-          devices: true,
+  fastify.get('/farms/:farmId/overview', {
+    schema: {
+      tags: ['Farms'],
+      summary: 'Get overview of a specific farm',
+      params: {
+        type: 'object',
+        required: ['farmId'],
+        properties: {
+          farmId: { type: 'string' },
         },
-      });
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            pond: {
+              type: 'object',
+              properties: {
+                do_mg_l: { type: 'number' },
+                temp_c: { type: 'number' },
+                total: { type: 'number' },
+                devices: { type: 'number' },
+              },
+            },
+            fish: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  species: { type: 'string' },
+                  avgWeight: { type: 'number' },
+                  growthRate: { type: 'number' },
+                  totalStock: { type: 'number' },
+                  fcr: { type: 'number' },
+                  feedToday: { type: 'number' },
+                  daysInCycle: { type: 'number' },
+                },
+              },
+            },
+          },
+        },
+        404: {
+          type: 'object',
+          properties: {
+            message: { type: 'string' },
+          },
+        },
+        500: {
+          type: 'object',
+          properties: {
+            message: { type: 'string' },
+          },
+        },
+      },
+    },
+    handler: async (request, reply) => {
+      const { farmId } = request.params;
 
-      if (!ponds || ponds.length === 0) {
-        return reply.code(404).send({ message: 'No ponds found for this farm' });
-      }
-
-      // Variables for calculating averages and counts
-      let doSum = 0, doCount = 0;
-      let tempSum = 0, tempCount = 0;
-      let totalDevices = 0;
-      const fish = [];
-
-      
-      for (const pond of ponds) {
-        if (typeof pond.do_mg_l === 'number') {
-          doSum += pond.do_mg_l;
-          doCount++;
-        }
-
-        if (typeof pond.temp_c === 'number') {
-          tempSum += pond.temp_c;
-          tempCount++;
-        }
-
-        const pondDeviceCount = pond.devices?.length || 0;
-        totalDevices += pondDeviceCount;
-
-        
-        fish.push({
-          species: pond.species,
-          avgWeight: pond.avgWeight,
-          growthRate: pond.growthRate,
-          totalStock: pond.totalStock,
-          fcr: pond.fcr,
-          feedToday: pond.feedToday,
-          daysInCycle: pond.daysInCycle,
+      try {
+        const ponds = await prisma.Ponds.findMany({
+          where: { farmId },
+          include: {
+            devices: true,
+          },
         });
+
+        if (!ponds || ponds.length === 0) {
+          return reply.code(404).send({ message: 'No ponds found for this farm' });
+        }
+
+        // Variables for calculating averages and counts
+        let doSum = 0, doCount = 0;
+        let tempSum = 0, tempCount = 0;
+        let totalDevices = 0;
+        const fish = [];
+
+        for (const pond of ponds) {
+          if (typeof pond.do_mg_l === 'number') {
+            doSum += pond.do_mg_l;
+            doCount++;
+          }
+
+          if (typeof pond.temp_c === 'number') {
+            tempSum += pond.temp_c;
+            tempCount++;
+          }
+
+          const pondDeviceCount = pond.devices?.length || 0;
+          totalDevices += pondDeviceCount;
+
+          fish.push({
+            species: pond.species,
+            avgWeight: pond.avgWeight,
+            growthRate: pond.growthRate,
+            totalStock: pond.totalStock,
+            fcr: pond.fcr,
+            feedToday: pond.feedToday,
+            daysInCycle: pond.daysInCycle,
+          });
+        }
+
+        const avgDO = doCount ? doSum / doCount : 0;
+        const avgTemp = tempCount ? tempSum / tempCount : 0;
+
+        const response = {
+          pond: {
+            do_mg_l: parseFloat(avgDO.toFixed(2)),
+            temp_c: parseFloat(avgTemp.toFixed(2)),
+            total: ponds.length,
+            devices: totalDevices,
+          },
+          fish: fish,
+        };
+
+        return reply.send(response);
+      } catch (error) {
+        console.error('Error fetching farm overview:', error);
+        return reply.code(500).send({ message: 'Internal Server Error' });
       }
-
-      const avgDO = doCount ? doSum / doCount : 0;
-      const avgTemp = tempCount ? tempSum / tempCount : 0;
-
-      const response = {
-        pond: {
-          do_mg_l: parseFloat(avgDO.toFixed(2)),
-          temp_c: parseFloat(avgTemp.toFixed(2)),
-          total: ponds.length,
-          devices: totalDevices,
-        },
-        fish:fish, 
-      };
-
-      return reply.send(response);
-    } catch (error) {
-      console.error('Error fetching farm overview:', error);
-      return reply.code(500).send({ message: 'Internal Server Error' });
-    }
+    },
   });
 
   
