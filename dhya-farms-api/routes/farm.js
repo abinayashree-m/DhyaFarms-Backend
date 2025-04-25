@@ -29,16 +29,6 @@ async function farmRoutes(fastify, options) {
       },
     });
     
-  fastify.get('/farm/:farmId/overview', async (request, reply) => {
-    const { farmId } = request.params;
-
-    try {
-      const ponds = await prisma.Ponds.findMany({
-        where: { farmId },
-        include: {
-          devices: true,
-
-async function farmRoutes(fastify, opts) {
   fastify.get('/farms/:farmId/overview', {
     schema: {
       tags: ['Farms'],

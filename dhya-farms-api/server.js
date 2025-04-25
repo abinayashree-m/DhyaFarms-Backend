@@ -39,7 +39,7 @@ const fastify = Fastify({
       origin: [
         'http://localhost:5173',
         'https://dhya-farms-front-end.vercel.app',
-        'http://192.168.0.114',
+        'http://192.168.0.102',
         'https://dhyafarms-backend.onrender.com'
       ],
       credentials: true,

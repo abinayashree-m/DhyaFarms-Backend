@@ -31,6 +31,7 @@ model Users {
   address    Address[]
   roles      UserRoles[]
   supports   Support[]
+  Notifications Notification[]
 }
 
 model Otp{
@@ -480,17 +481,29 @@ model SubcriptionHistory{
   deletedAt DateTime?
 }
 
-model Alerts{
+model Notification{
   id        Int  @id @default(autoincrement())
+  user        Users      @relation(fields: [userId], references: [id])
   userId    String
+  type      String
   farmId    String
   pondId    String
-  alertType String
+  notifyType String
+  title     String
   message   String
-  severity  String
+  severity  String     
   expiresAt DateTime 
   createdAt DateTime
 }
+
+enum Severity {
+  info
+  success
+  warning
+  error
+  critical
+}
+
 enum SupportStatus {
   OPEN
   IN_PROGRESS
@@ -522,7 +535,3 @@ model Support {
  
   device        Device   @relation(fields: [deviceId], references: [deviceId])
 }
-
-
-
-

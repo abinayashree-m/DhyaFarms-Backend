@@ -1,12 +1,12 @@
 import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
-async function alertRoutes(fastify, options) {
+async function notificationRoutes(fastify, options) {
 
-    fastify.get('/alerts/farm',{
+    fastify.get('/notifications/farm',{
         schema:{
-            tags: ['Alerts'],
-            summary: 'Get Farm Alerts',
+            tags: ['Notifications'],
+            summary: 'Get Farm Notifications',
             security: [{ bearerAuth: [] }],
             querystring: {
                 type: 'object',
@@ -18,20 +18,20 @@ async function alertRoutes(fastify, options) {
         preHandler:[fastify.authenticate],
         handler: async(req, res)=>{
             const farmId = req.query.farmId ;
-            alerts = await prisma.Alerts.findMany({
+            notifications = await prisma.Notification.findMany({
                 where:{
                     farmId: farmId
                 }
             });
 
-            return alerts;
+            return notifications;
         },
     });
 
-    fastify.get('/alerts/user',{
+    fastify.get('/notifications/user',{
         schema:{
-            tags: ['Alerts'],
-            summary: 'Get User Alerts',
+            tags: ['Notifications'],
+            summary: 'Get User Notifications',
             security: [{ bearerAuth: [] }],
             querystring: {
                 type: 'object',
@@ -43,30 +43,30 @@ async function alertRoutes(fastify, options) {
         preHandler:[fastify.authenticate],
         handler: async(req, res)=>{
             const userId = req.query.userId ;
-            alerts = await prisma.Alerts.findMany({
+            notifications = await prisma.Notification.findMany({
                 where:{
                     userId: userId
                 }
             });
 
-            return alerts;
+            return notifications;
         },
     });
 
 
-    fastify.post('/alerts',{
+    fastify.post('/notifications',{
         schema: {
-            tags: ['Alerts'],
-            summary: 'Create a new alert',
+            tags: ['Notifications'],
+            summary: 'Create a new notification',
             security: [{ bearerAuth: [] }],
             body: {
                 type: 'object',
-                required: ['userId', 'farmId', 'pondId', 'alertType', 'message', 'severity', 'expiresAt'],
+                required: ['userId', 'farmId', 'pondId', 'notifyType', 'message', 'severity', 'expiresAt'],
                 properties: {
                     userId: { type: 'string' },
                     farmId: { type: 'string' },
                     pondId: { type: 'string' },
-                    alertType: { type: 'string' },
+                    notifyType: { type: 'string' },
                     message: { type: 'string' },
                     severity: { type: 'string' },
                     expiresAt: { type: 'string', format: 'date-time' }
@@ -80,7 +80,7 @@ async function alertRoutes(fastify, options) {
                         userId: { type: 'string' },
                         farmId: { type: 'string' },
                         pondId: { type: 'string' },
-                        alertType: { type: 'string' },
+                        notifyType: { type: 'string' },
                         message: { type: 'string' },
                         severity: { type: 'string' },
                         expiresAt: { type: 'string', format: 'date-time' },
@@ -91,14 +91,14 @@ async function alertRoutes(fastify, options) {
         },
         preHandler: [fastify.authenticate],
         handler: async (req, reply) => {
-            const { userId, farmId, pondId, alertType, message, severity, expiresAt } = req.body;
+            const { userId, farmId, pondId, notifyType, message, severity, expiresAt } = req.body;
             
-            const alert = await prisma.Alerts.create({
+            const notification = await prisma.Notification.create({
                 data: {
                     userId,
                     farmId,
                     pondId,
-                    alertType,
+                    notifyType,
                     message,
                     severity,
                     expiresAt: new Date(expiresAt),
@@ -106,14 +106,14 @@ async function alertRoutes(fastify, options) {
                 }
             });
 
-            return reply.code(201).send(alert);
+            return reply.code(201).send(notification);
         }
     });
     
-    fastify.delete('/alerts/:id', {
+    fastify.delete('/notifications/:id', {
         schema: {
-            tags: ['Alerts'],
-            summary: 'Delete an alert by ID',
+            tags: ['Notifications'],
+            summary: 'Delete a notification by ID',
             security: [{ bearerAuth: [] }],
             params: {
                 type: 'object',
@@ -142,16 +142,16 @@ async function alertRoutes(fastify, options) {
             const { id } = req.params;
             
             try {
-                const alert = await prisma.Alerts.delete({
+                const notification = await prisma.Notification.delete({
                     where: {
                         id: parseInt(id)
                     }
                 });
                 
-                return reply.code(200).send({ message: 'Alert deleted successfully' });
+                return reply.code(200).send({ message: 'Notification deleted successfully' });
             } catch (error) {
                 if (error.code === 'P2025') {
-                    return reply.code(404).send({ message: 'Alert not found' });
+                    return reply.code(404).send({ message: 'Notification not found' });
                 }
                 throw error;
             }
@@ -159,4 +159,4 @@ async function alertRoutes(fastify, options) {
     });
 }
 
-export default fp(alertRoutes)
+export default fp(notificationRoutes)
