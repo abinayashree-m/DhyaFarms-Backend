@@ -30,6 +30,7 @@ model Users {
   devices    Device[]
   address    Address[]
   roles      UserRoles[]
+  supports   Support[]
 }
 
 model Otp{
@@ -171,9 +172,11 @@ model Device {
   insightLogs     DroneAIInsight[]
   LastSeen        LastSeen?
   DeviceMetric    DeviceMetric[]
+  supports        Support[] 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now())
   deletedAt       DateTime?
+
 }
 
 model FishLogs{
@@ -492,11 +495,42 @@ model Notification{
   createdAt DateTime
 }
 
-
 enum Severity {
   info
   success
   warning
   error
   critical
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Support {
+  id            Int      @id @default(autoincrement())
+  ticketno      String
+  status        SupportStatus @default(OPEN)
+  userId        String    
+  user          Users  @relation(fields: [userId], references: [id],onDelete: Cascade)
+  deviceId      String
+  issue         String
+  resolution    String?
+  screenshotUrl String?
+  severity      SupportSeverity @default(LOW)
+  resolvedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+ 
+  device        Device   @relation(fields: [deviceId], references: [deviceId])
 }
