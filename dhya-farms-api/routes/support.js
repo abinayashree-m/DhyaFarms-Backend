@@ -1,6 +1,7 @@
 import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
+import sendEmail from '../plugins/email.js';
 async function supportRoutes(fastify, options) {
   fastify.post('/support-tickets', {
     preHandler: [fastify.authenticate], // Ensure JWT is validated
@@ -40,11 +41,11 @@ async function supportRoutes(fastify, options) {
       try {
         const userId = req.user.id;
 
-        // Check if user exists
-        const user = await prisma.users.findUnique({ where: { id: userId } });
-        if (!user) {
-          return reply.code(400).send({ error: 'Invalid user. Please register first.' });
-        }
+        // // Check if user exists
+        // const user = await prisma.users.findUnique({ where: { id: userId } });
+        // if (!user) {
+        //   return reply.code(400).send({ error: 'Invalid user. Please register first.' });
+        // }
 
         // Generate ticket number like 202504250001
         const currentDate = new Date();
@@ -71,6 +72,10 @@ async function supportRoutes(fastify, options) {
             severity: req.body.severity?.toUpperCase() || 'LOW',
           },
         });
+
+        
+        // sendEmail('saravanan.rajamohan@dhya.in', 
+        //   'New Support Ticket', '<p>This the test mail</p>');
 
         reply.code(201).send({
           ticketno: ticket.ticketno,

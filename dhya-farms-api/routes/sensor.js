@@ -338,7 +338,7 @@ async function sensorRoutes(fastify, options) {
                   pondId: pond.pondId,
                   farmId: farmId,
                   userId: req.user.id,
-                  species: pond.species,
+                  species: pond.fish.species,
                   feedToday: pond.fish.feed_today,
                   daysInCycle: pond.fish.days_in_cycle,
                   totalStock: pond.fish.total_stock,
