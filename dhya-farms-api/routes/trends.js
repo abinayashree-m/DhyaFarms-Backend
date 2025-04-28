@@ -2,9 +2,9 @@ import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 
 async function weatherTrendsRoutes(fastify, options) {
-  fastify.get('/weatherstationtrends/farm/:farmId', {
+  fastify.get('/weather/trends/farm/:farmId', {
     schema: {
-      tags: ['WeatherStation'],
+      tags: ['Weather'],
       summary: 'Get weather station trends for a farm between two dates',
       params: {
         type: 'object',
