@@ -164,6 +164,7 @@ model Device {
   firmwareVersion String?
   lastSyncedAt    DateTime?
   pondId          String?
+  farmId          String?
   pond            Ponds?   @relation(fields: [pondId], references: [id])
   userId          String?
   user            Users?   @relation(fields: [userId], references: [id])
