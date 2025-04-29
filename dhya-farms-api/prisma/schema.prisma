@@ -83,6 +83,7 @@ model Farms {
   notes     String
   ponds     Ponds[]
   Hub       Hub[]
+  supports  Support[]
   address   Address[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
@@ -149,6 +150,7 @@ model Ponds {
   farmId        String
   farm          Farms     @relation(fields: [farmId], references: [id])
   devices       Device[]
+  supports      Support[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())
   deletedAt     DateTime?
@@ -523,8 +525,10 @@ model Support {
   ticketno      String
   status        SupportStatus @default(OPEN)
   userId        String    
+  farmId        String
+  pondId        String 
   user          Users  @relation(fields: [userId], references: [id],onDelete: Cascade)
-  deviceId      String
+  deviceId      String?
   issue         String
   resolution    String?
   screenshotUrl String?
@@ -533,5 +537,7 @@ model Support {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())
  
-  device        Device   @relation(fields: [deviceId], references: [deviceId])
+  device        Device?   @relation(fields: [deviceId], references: [deviceId])
+  farm          Farms     @relation(fields: [farmId], references: [id])
+  pond          Ponds     @relation(fields: [pondId], references: [id])
 }
