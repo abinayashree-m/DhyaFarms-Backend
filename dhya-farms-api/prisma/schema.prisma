@@ -83,6 +83,7 @@ model Farms {
   notes     String
   ponds     Ponds[]
   Hub       Hub[]
+  supports  Support[]
   address   Address[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
@@ -149,6 +150,7 @@ model Ponds {
   farmId        String
   farm          Farms     @relation(fields: [farmId], references: [id])
   devices       Device[]
+  supports      Support[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())
   deletedAt     DateTime?
@@ -174,7 +176,7 @@ model Device {
   insightLogs     DroneAIInsight[]
   LastSeen        LastSeen?
   DeviceMetric    DeviceMetric[]
-  supports        Support[] 
+  supports        Support[]
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now())
   deletedAt       DateTime?
@@ -521,11 +523,14 @@ enum SupportSeverity {
 
 model Support {
   id            Int      @id @default(autoincrement())
-  ticketno      String
+  ticketno      String   @unique 
   status        SupportStatus @default(OPEN)
   userId        String    
+  farmId        String
+  pondId        String 
   user          Users  @relation(fields: [userId], references: [id],onDelete: Cascade)
-  deviceId      String
+  deviceId      String?
+  device        Device?   @relation(fields: [deviceId], references: [deviceId])
   issue         String
   resolution    String?
   screenshotUrl String?
@@ -534,5 +539,6 @@ model Support {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())
  
-  device        Device   @relation(fields: [deviceId], references: [deviceId])
+  farm          Farms     @relation(fields: [farmId], references: [id])
+  pond          Ponds     @relation(fields: [pondId], references: [id])
 }
