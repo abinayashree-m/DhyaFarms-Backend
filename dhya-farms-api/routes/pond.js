@@ -71,7 +71,7 @@ async function pondRoutes(fastify, options) {
     },
     preHandler: [fastify.authenticate],
     handler: async (req) => {
-      const farmId = req.query.farmId || req.user.tenantId;
+      const farmId = req.query.farmId ;
 
       const ponds = await prisma.Ponds.findMany({
         where: { farmId },
@@ -136,13 +136,16 @@ async function pondRoutes(fastify, options) {
         type: 'object',
         required: ['id'],
         properties: {
-          id: { type: 'string' },
+          id: { type: 'string' }
         },
       },
       querystring: {
         type: 'object',
         properties: {
-          seldate: { type: 'string'},
+          seldate: { 
+            type: 'string',
+            enum: ['today', 'last7days', 'custom']
+          },
         },
       },
     },
@@ -152,129 +155,80 @@ async function pondRoutes(fastify, options) {
       const seldate = req.query.seldate;
 
       let retval = {};
-      
-      if(seldate == 'today'){
-        const aqisLogs = await prisma.AQISLogs.findMany({
-          where: {
-            pondId: id,
-            createdAt: {
-              gte: new Date(new Date().setHours(0, 0, 0, 0)), // Start of today
-              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
-            }
-          },
-          select: {
-            id: true,
-            createdAt: true,
-            do_mg_l: true,
-            temp_c: true,
-            ph: true,
-            ammonia: true,
-            nitrite: true,
-            nitrate: true,
-            salinity: true,
-            turbidity: true,
-            tds: true,
-            orp: true,
-            chlorine: true,
-            water_level: true,
-            type: true
-          },
-          orderBy: { createdAt: 'desc' }
-        });
+      let condition = (seldate == 'today')?{
+        gte: new Date(new Date().setHours(0, 0, 0, 0)), // Start of today
+        lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
+      }: (seldate == 'last7days')?{
+        gte: new Date(new Date().setDate(new Date().getDate() - 7)), // 7 days ago
+        lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
+      }: new Date(); 
 
-        const manualLogs = await prisma.ManualLogs.findMany({
-          where: {
-            pondId: id,
-            createdAt: {
-              gte: new Date(new Date().setHours(0, 0, 0, 0)), // Start of today
-              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
-            }
-          },
-          select: {
-            id: true,
-            createdAt: true,
-            do_mg_l: true,
-            temp_c: true,
-            ph: true,
-            ammonia: true,
-            nitrite: true,
-            nitrate: true,
-            salinity: true,
-            turbidity: true,
-            tds: true,
-            orp: true,
-            chlorine: true,
-            water_level: true,
-            type: true
-          },
-          orderBy: { createdAt: 'desc' }
-        });
 
-        // Combine and sort all logs
-        const allLogs = [...aqisLogs, ...manualLogs].sort((a, b) => b.createdAt - a.createdAt);
-        retval.logs = allLogs;
+      const aqisLogs = await prisma.AQISLogs.findMany({
+        where: {
+          pondId: id,
+          createdAt: condition
+        },
+        select: {
+          id: true,
+          createdAt: true,
+          do_mg_l: true,
+          temp_c: true,
+          ph: true,
+          ammonia: true,
+          nitrite: true,
+          nitrate: true,
+          salinity: true,
+          turbidity: true,
+          tds: true,
+          orp: true,
+          chlorine: true,
+          water_level: true,
+        },
+        orderBy: { createdAt: 'desc' }
+      });
 
-      } else if(seldate == 'last7'){
-        const aqisLogs = await prisma.AQISLogs.findMany({
-          where: {
-            pondId: id,
-            createdAt: {
-              gte: new Date(new Date().setDate(new Date().getDate() - 7)), // 7 days ago
-              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
-            }
-          },
-          select: {
-            id: true,
-            createdAt: true,
-            do_mg_l: true,
-            temp_c: true,
-            ph: true,
-            ammonia: true,
-            nitrite: true,
-            nitrate: true,
-            salinity: true,
-            turbidity: true,
-            tds: true,
-            orp: true,
-            chlorine: true,
-            water_level: true,
-            type: true
-          },
-          orderBy: { createdAt: 'desc' }
-        });
+      const manualLogs = await prisma.ManualLogs.findMany({
+        where: {
+          pondId: id,
+          createdAt: condition
+        },
+        select: {
+          id: true,
+          createdAt: true,
+          do_mg_l: true,
+          temp_c: true,
+          ph: true,
+          ammonia: true,
+          nitrite: true,
+          nitrate: true,
+          salinity: true,
+          turbidity: true,
+          tds: true,
+          orp: true,
+          chlorine: true,
+          water_level: true,
+        },
+        orderBy: { createdAt: 'desc' }
+      });
 
-        const manualLogs = await prisma.ManualLogs.findMany({
-          where: {
-            pondId: id,
-            createdAt: {
-              gte: new Date(new Date().setDate(new Date().getDate() - 7)), // 7 days ago
-              lte: new Date(new Date().setHours(23, 59, 59, 999)) // End of today
-            }
-          },
-          select: {
-            id: true,
-            createdAt: true,
-            do_mg_l: true,
-            temp_c: true,
-            ph: true,
-            ammonia: true,
-            nitrite: true,
-            nitrate: true,
-            salinity: true,
-            turbidity: true,
-            tds: true,
-            orp: true,
-            chlorine: true,
-            water_level: true,
-            type: true
-          },
-          orderBy: { createdAt: 'desc' }
-        });
+     const aqis = aqisLogs.map((log) => {
+        return {
+          ...log,
+          type: 'aqis',
+        };
+      });
+      const manual = manualLogs.map((log) => {
+        return {
+          ...log,
+          type: 'manual',
+        };
+      });
 
-        // Combine and sort all logs
-        const allLogs = [...aqisLogs, ...manualLogs].sort((a, b) => b.createdAt - a.createdAt);
-        retval.logs = allLogs;
-      }
+      // Combine and sort all logs
+      const allLogs = [...aqis, ...manual].sort((a, b) => b.createdAt - a.createdAt);
+      retval.logs = allLogs;
+
 
       return retval;
     },

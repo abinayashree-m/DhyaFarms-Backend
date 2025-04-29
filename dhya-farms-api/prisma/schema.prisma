@@ -30,6 +30,8 @@ model Users {
   devices    Device[]
   address    Address[]
   roles      UserRoles[]
+  supports   Support[]
+  Notifications Notification[]
 }
 
 model Otp{
@@ -162,6 +164,7 @@ model Device {
   firmwareVersion String?
   lastSyncedAt    DateTime?
   pondId          String?
+  farmId          String?
   pond            Ponds?   @relation(fields: [pondId], references: [id])
   userId          String?
   user            Users?   @relation(fields: [userId], references: [id])
@@ -171,9 +174,11 @@ model Device {
   insightLogs     DroneAIInsight[]
   LastSeen        LastSeen?
   DeviceMetric    DeviceMetric[]
+  supports        Support[] 
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now())
   deletedAt       DateTime?
+
 }
 
 model FishLogs{
@@ -475,4 +480,59 @@ model SubcriptionHistory{
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
   deletedAt DateTime?
+}
+
+model Notification{
+  id        Int  @id @default(autoincrement())
+  user        Users      @relation(fields: [userId], references: [id])
+  userId    String
+  type      String
+  farmId    String
+  pondId    String
+  notifyType String
+  title     String
+  message   String
+  severity  String     
+  expiresAt DateTime 
+  createdAt DateTime
+}
+
+enum Severity {
+  info
+  success
+  warning
+  error
+  critical
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Support {
+  id            Int      @id @default(autoincrement())
+  ticketno      String
+  status        SupportStatus @default(OPEN)
+  userId        String    
+  user          Users  @relation(fields: [userId], references: [id],onDelete: Cascade)
+  deviceId      String
+  issue         String
+  resolution    String?
+  screenshotUrl String?
+  severity      SupportSeverity @default(LOW)
+  resolvedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now())
+ 
+  device        Device   @relation(fields: [deviceId], references: [deviceId])
 }

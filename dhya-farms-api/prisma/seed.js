@@ -142,6 +142,82 @@ async function main() {
   
   console.log(`Found ${farms.length} farms for pond assignment`);
   
+
+  // Add this inside your main function, after creating farms but before creating pond devices
+// First, create one weather station device per farm
+for (const farm of farms) {
+  // Create weather station device
+  const weatherStationId = `weather-station-${farm.name.replace(/\s+/g, '-').toLowerCase()}`;
+  
+  const weatherStation = await prisma.Device.create({
+    data: {
+      deviceId: weatherStationId,
+      type: 'weather',
+      status: 'active',
+      location: 'Farm Center',
+      farmId: farm.id  // Associate directly with farm instead of pond
+    }
+  });
+
+  // Create 24 hours of weather logs for the weather station
+  const logsCount = 24;
+  const now = new Date();
+  
+  for (let j = 0; j < logsCount; j++) {
+    const logTime = new Date(now);
+    logTime.setHours(now.getHours() - j);
+    
+    // Generate base values that will be slightly modified for each hour
+    // to create more realistic patterns
+    const baseTemp = 25 + (Math.sin(j * Math.PI / 12) * 5); // Temperature varies through the day
+    const baseHumidity = 60 + (Math.cos(j * Math.PI / 12) * 20); // Inverse to temperature
+    const baseWindSpeed = 5 + (Math.random() * 3); // Relatively stable with small variations
+    
+    await prisma.WeatherLog.create({
+      data: {
+        deviceId: weatherStation.deviceId,
+        timestamp: logTime,
+        farmId: farm.id,
+        // Temperature varies throughout the day
+        air_temp_c: parseFloat((baseTemp + (Math.random() * 2 - 1)).toFixed(2)),
+        // Humidity inverse to temperature
+        humidity_percent: parseFloat((baseHumidity + (Math.random() * 5 - 2.5)).toFixed(2)),
+        // Wind speed with small variations
+        wind_speed_mps: parseFloat((baseWindSpeed + (Math.random() * 2 - 1)).toFixed(2)),
+        // Wind direction changes gradually
+        wind_direction_deg: parseFloat(((j * 15 + Math.random() * 30) % 360).toFixed(2)),
+        // Solar rotation based on time of day (0 at night, max during day)
+        solar_rotation_deg: parseFloat((j >= 6 && j <= 18 ? 
+          180 + Math.sin((j - 6) * Math.PI / 12) * 180 : 
+          0).toFixed(2)),
+        // UV index follows daylight pattern
+        uvi_index: j > 6 && j <= 18 ? 
+          Math.floor(Math.sin((j - 6) * Math.PI / 12) * 10) : 
+          0,
+        // Light intensity follows daylight pattern
+        light_intensity_lux: parseFloat((j >= 6 && j <= 18 ? 
+          Math.sin((j - 6) * Math.PI / 12) * 100000 : 
+          0).toFixed(2)),
+        // Barometric pressure with slight variations
+        baro_pressure_hpa: parseFloat((1013 + Math.sin(j * Math.PI / 12) * 20).toFixed(2)),
+        // Random rainfall with more chances early morning
+        rainfall_mm: parseFloat((j >= 4 && j <= 8 ? 
+          Math.random() * 5 : 
+          Math.random() * 0.5).toFixed(2)),
+        battery_level: Math.floor(95 + Math.random() * 5), // 95-100%
+        signal_strength: Math.floor(90 + Math.random() * 10), // 90-100%
+        location_coordinates: { 
+          lat: parseFloat((Math.random() * 0.0001).toFixed(6)), 
+          lng: parseFloat((Math.random() * 0.0001).toFixed(6))
+        },
+        isLive: j === 0 // Only the most recent reading is live
+      }
+    });
+  }
+  
+  console.log(`✅ Created weather station ${weatherStationId} with ${logsCount} logs for farm ${farm.name}`);
+}
+
   
   const species = await prisma.Species.findMany();
   const pondSizes = await prisma.PondSizes.findMany();
@@ -256,7 +332,7 @@ async function main() {
         const logTime = new Date(now);
         logTime.setHours(now.getHours() - j);
         
-        await prisma.AQISLogs.create({
+       const asqilog =  await prisma.AQISLogs.create({
           data: {
             deviceId: device.deviceId,
             timestamp: logTime,
@@ -280,6 +356,27 @@ async function main() {
             isLive: j === 0 // Only the most recent reading is live
           }
         });
+        
+              await prisma.ponds.update({
+                where:{
+                  id: asqilog.pondId
+                },
+                data:{
+                  do_mg_l: asqilog.do_mg_l,
+                  temp_c: asqilog.do_mg_l,
+                  ph: asqilog.do_mg_l,
+                  ammonia: asqilog.do_mg_l,
+                  nitrite: asqilog.do_mg_l,
+                  nitrate: asqilog.do_mg_l,
+                  salinity: asqilog.do_mg_l,
+                  turbidity: asqilog.do_mg_l,
+                  tds: asqilog.do_mg_l,
+                  orp: asqilog.do_mg_l,
+                  chlorine: asqilog.do_mg_l,
+                  water_level: asqilog.do_mg_l,
+                }
+        
+              })
       }
       
       console.log(`✅ Created device ${deviceId} with ${logsCount} logs for pond ${pond.name}`);
@@ -293,7 +390,7 @@ async function main() {
       const logTime = new Date();
       logTime.setHours(logTime.getHours() - (i * 24)); // One log per day for the last 5 days
 
-      await prisma.ManualLogs.create({
+      const manual = await prisma.ManualLogs.create({
         data: {
           pondId: pond.id,
           farmId: pond.farmId,
@@ -313,6 +410,27 @@ async function main() {
           createdAt: logTime
         }
       });
+
+      await prisma.ponds.update({
+        where:{
+          id: manual.pondId
+        },
+        data:{
+          do_mg_l: manual.do_mg_l,
+          temp_c: manual.do_mg_l,
+          ph: manual.do_mg_l,
+          ammonia: manual.do_mg_l,
+          nitrite: manual.do_mg_l,
+          nitrate: manual.do_mg_l,
+          salinity: manual.do_mg_l,
+          turbidity: manual.do_mg_l,
+          tds: manual.do_mg_l,
+          orp: manual.do_mg_l,
+          chlorine: manual.do_mg_l,
+          water_level: manual.do_mg_l,
+        }
+
+      })
     }
     console.log(`✅ Created 5 manual logs for pond ${pond.name}`);
   }

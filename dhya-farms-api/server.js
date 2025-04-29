@@ -23,6 +23,7 @@ import pondRoutes from './routes/pond.js';
 import deviceRoutes from './routes/device.js';
 import userRoutes from './routes/user.js';
 import hubRoutes from './routes/hub.js';
+import weatherTrends from './routes/trends.js'; 
 
 
 // ✅ Fastify Instance
@@ -38,7 +39,7 @@ const fastify = Fastify({
       origin: [
         'http://localhost:5173',
         'https://dhya-farms-front-end.vercel.app',
-        'http://192.168.0.114',
+        'http://192.168.0.102',
         'https://dhyafarms-backend.onrender.com'
       ],
       credentials: true,
@@ -59,6 +60,7 @@ const fastify = Fastify({
     await fastify.register(deviceRoutes);
     await fastify.register(userRoutes);
     await fastify.register(hubRoutes);
+    await fastify.register(weatherTrends); 
 
     // ✅ Health route
     fastify.get('/', async () => {

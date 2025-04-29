@@ -154,3 +154,6 @@ async function deviceRoutes(fastify, options) {
 }
 
 export default fp(deviceRoutes);
+
+
+
