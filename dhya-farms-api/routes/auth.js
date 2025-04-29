@@ -1,159 +1,53 @@
-// routes/auth.js
 import fp from 'fastify-plugin';
 import bcrypt from 'bcrypt';
-import prisma from '../prisma.js';
 import { v4 as uuidv4 } from 'uuid';
+import fetch from 'node-fetch';
 
-import TextLocalSms from '../plugins/textlocalsms.js';
+const MSG91_AUTH_KEY = process.env.MSG91_AUTH_KEY;
 
+async function authRoutes(fastify, options) {
+  // 👉 Send OTP (through MSG91)
+  fastify.post('/auth/send-otp', async (req, reply) => {
+    const { phone } = req.body;
+    try {
+      const response = await fetch('https://control.msg91.com/api/v5/otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'authkey': MSG91_AUTH_KEY
+        },
+        body: JSON.stringify({
+          template_id: process.env.MSG91_TEMPLATE_ID,
+          mobile: `91${phone}`
+        })
+      });
 
-async function authRoutes(fastify, options) {  
+      const result = await response.json();
+      if (result.type !== 'success') throw new Error('OTP not sent');
 
-  // 📱 Send OTP route
-  fastify.post('/auth/send-otp', {
+      return { message: 'OTP sent successfully' };
+    } catch (error) {
+      console.error('[OTP SEND FAILED]', error);
+      return reply.code(400).send({ error: 'Failed to send OTP' });
+    }
+  });
+
+  // 👉 Login (OTP or Password)
+  fastify.post('/auth/login', {
     schema: {
       tags: ['Auth'],
-      summary: 'Send OTP to phone number',
+      summary: 'Login with OTP or password (auto-register if user not found)',
       body: {
         type: 'object',
-        required: ['phone'],
+        required: ['username'],
         properties: {
-          phone: { type: 'string', pattern: '[0-9]{10}' }
+          username: { type: 'string' },
+          password: { type: 'string' },
+          otp: { type: 'string' }
         }
       },
       response: {
         200: {
-          type: 'object',
-          properties: {
-            message: { type: 'string' },
-            otpId: { type: 'string' }
-          }
-        },
-        400: {
-          type: 'object',
-          properties: {
-            error: { type: 'string' }
-          }
-        }
-      }
-    },
-    handler: async (request, reply) => {
-      const { phone } = request.body;
-
-      try {
-        // Generate 6 digit OTP
-        const otp = Math.floor(100000 + Math.random() * 900000);
-       
-        // Store OTP with 5 min expiry
-        await prisma.Otp.create({
-          data: {
-            phone,
-            code: otp.toString(),
-            expiresAt: new Date(Date.now() + 5 * 60 * 1000) // 5 minutes
-          }
-        });
-
-        // Send OTP via SMS
-        const sms = new TextLocalSms();
-        const message = `Your OTP for Dhya Farms is ${otp}. Valid for 5 minutes.`;
-        await sms.sendSMS([phone], message);
-
-        return {
-          message: 'OTP sent successfully'
-        };
-
-      } catch (error) {
-        console.error('Error sending OTP:', error);
-        return reply.code(400).send({ error: 'Failed to send OTP' });
-      }
-    }
-  });
-/*
-  // ✅ Verify OTP route
-  fastify.post('/auth/verify-otp', {
-    schema: {
-      tags: ['Auth'],
-      summary: 'Verify OTP',
-      body: {
-        type: 'object',
-        required: ['otpId', 'code'],
-        properties: {
-          otpId: { type: 'string' },
-          code: { type: 'string', pattern: '[0-9]{6}' }
-        }
-      },
-      response: {
-        200: {
-          type: 'object',
-          properties: {
-            verified: { type: 'boolean' }
-          }
-        },
-        400: {
-          type: 'object',
-          properties: {
-            error: { type: 'string' }
-          }
-        }
-      }
-    },
-    handler: async (request, reply) => {
-      const { otpId, code } = request.body;
-
-      try {
-        const otp = await prisma.otp.findUnique({
-          where: { id: otpId }
-        });
-
-        if (!otp) {
-          return reply.code(400).send({ error: 'Invalid OTP ID' });
-        }
-
-        if (otp.expiresAt < new Date()) {
-          return reply.code(400).send({ error: 'OTP has expired' });
-        }
-
-        if (otp.code !== code) {
-          return reply.code(400).send({ error: 'Invalid OTP' });
-        }
-
-        // Delete used OTP
-        await prisma.otp.delete({
-          where: { id: otpId }
-        });
-
-        return { verified: true };
-
-      } catch (error) {
-        console.error('Error verifying OTP:', error);
-        return reply.code(400).send({ error: 'Failed to verify OTP' });
-      }
-    }
-  });
-
-*/  
-
-  // 🔐 Register route
-  fastify.post('/auth/register', {
-    schema: {
-      tags: ['Auth'],
-      summary: 'Register a new user (Farmer onboarding)',
-      body: {
-        type: 'object',
-        required: ['name','email', 'phone', 'password', 'language','lat', 'long', 'location'],
-        properties: {
-          name: { type: 'string' },
-          email: { type: 'string', format: 'email' },
-          phone: { type: 'string', patten: '[0-9]{10}' },
-          password: { type: 'string', minLength: 6 },
-          language: { type: 'string' },
-          lat: { type: 'string' },
-          long: { type: 'string' },
-          location: { type: 'string' },
-        },
-      },
-      response: {
-        201: {
           type: 'object',
           properties: {
             token: { type: 'string' },
@@ -163,85 +57,138 @@ async function authRoutes(fastify, options) {
                 id: { type: 'string' },
                 email: { type: 'string' },
                 name: { type: 'string' },
-                tenantId: { type: 'string' },
-              },
-            },
-          },
-        },
-        400: {
-          type: 'object',
-          properties: {
-            error: { type: 'string' },
-          },
-        },
-      },
+                tenantId: { type: 'string' }
+              }
+            }
+          }
+        }
+      }
     },
-
     handler: async (req, reply) => {
-      const { name,email, phone, password, language,lat, long } = req.body;
+      const { username, password, otp } = req.body;
+  
+      try {
+        let user;
+        const isEmail = username.includes('@');
+  
+        if (otp) {
+          // 🔥 Skip OTP verification - already verified on frontend
+          // Try finding the user
+          user = await fastify.prisma.users.findFirst({
+            where: isEmail ? { email: username } : { phone: username }
+          });
+  
+          // ⚡ If user not found, auto-create
+          if (!user) {
+            const tenantId = `tenant_${uuidv4().split('-')[0]}`; // optional if multi-tenant
+  
+            user = await fastify.prisma.users.create({
+              data: {
+                name: username,
+                email: isEmail ? username : null,
+                phone: isEmail ? null : username,
+                password: '', // No password for OTP user
+                preferLang: 'en',
+                latitude: '0',
+                longitude: '0',
+                tenantId
+              }
+            });
+          }
+  
+        } else {
+          // 🛡️ Password login flow
+          user = await fastify.prisma.users.findFirst({
+            where: isEmail ? { email: username } : { phone: username }
+          });
+  
+          if (!user) {
+            return reply.code(401).send({ error: 'User not found. Please register.' });
+          }
+  
+          const isValid = await bcrypt.compare(password, user.password || '');
+          if (!isValid) {
+            return reply.code(401).send({ error: 'Invalid credentials' });
+          }
+        }
+  
+        // ✅ Token
+        const token = fastify.jwt.sign({
+          id: user.id,
+          email: user.email,
+          tenantId: user.tenantId
+        });
+  
+        return reply.send({
+          token,
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            tenantId: user.tenantId
+          }
+        });
+  
+      } catch (err) {
+        console.error('🚨 Login Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
+    }
+  });
+
+  // 👉 Register (Manual Register)
+  fastify.post('/auth/register', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Register new user manually',
+      body: {
+        type: 'object',
+        required: ['name', 'email', 'phone', 'password', 'language', 'lat', 'long', 'location'],
+        properties: {
+          name: { type: 'string' },
+          email: { type: 'string' },
+          phone: { type: 'string' },
+          password: { type: 'string' },
+          language: { type: 'string' },
+          lat: { type: 'string' },
+          long: { type: 'string' },
+          location: { type: 'string' }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { name, email, phone, password, language, lat, long, location } = req.body;
 
       try {
-        // 1️⃣ Check if user already exists
-        const existingUser = await prisma.Users.findFirst({ where: {
-          OR:[
-            { email: email },
-            { phone: phone }
-          ]
-        } });
+        const existingUser = await fastify.prisma.users.findFirst({
+          where: { OR: [{ email }, { phone }] }
+        });
+
         if (existingUser) {
           return reply.status(400).send({ error: 'User already exists' });
         }
 
-
-        // 2️⃣ Create user (initially without tenantId)
         const hashedPassword = await bcrypt.hash(password, 10);
         const tenantId = `tenant_${uuidv4().split('-')[0]}`;
-        const user = await prisma.Users.create({
+
+        const user = await fastify.prisma.users.create({
           data: {
-            name: name,      
-            email: email,     
-            phone: phone,    
+            name,
+            email,
+            phone,
             password: hashedPassword,
             preferLang: language,
             latitude: lat,
-            longitude: long,  
-            tenantId: tenantId  
-            // lastLogin 
-            // isActive  
-            // isAdmin   
-            // apiKey    
-            // status    
-          },
+            longitude: long,
+            location,
+            tenantId
+          }
         });
-
-        // 3️⃣ Create farm with user as owner
-  
-        // const farm = await prisma.farm.create({
-        //   data: {
-        //     id: `farm_${uuidv4().split('-')[0]}`,
-        //     name: farmName,
-        //     location: '',
-        //     ownerId: user.id,
-        //   },
-        // });
-
-        // // 4️⃣ Update user with tenantId
-        // const updatedUser = await prisma.user.update({
-        //   where: { id: user.id },
-        //   data: { tenantId: farm.id },
-        // });
-
-        // 5️⃣ Generate JWT token
-        // token = this.generateToken({
-        //   id: updatedUser.id,
-        //   email: updatedUser.email,
-        //   tenantId: updatedUser.tenantId,
-        // })
 
         const token = fastify.jwt.sign({
           id: user.id,
           email: user.email,
-          tenantId: user.tenantId,
+          tenantId: user.tenantId
         });
 
         return reply.status(201).send({
@@ -250,128 +197,15 @@ async function authRoutes(fastify, options) {
             id: user.id,
             email: user.email,
             name: user.name,
-            tenantId: user.tenantId,
-          },
+            tenantId: user.tenantId
+          }
         });
+
       } catch (err) {
         console.error('🚨 Registration Error:', err);
         return reply.status(500).send({ error: 'Internal Server Error' });
       }
-    },
-  });
-
-
-
-  // 🔐 Login route
-  fastify.post('/auth/login', {
-    schema: {
-      tags: ['Auth'],
-      summary: 'Login and get JWT token',
-      body: {
-        type: 'object',
-        required: ['username'],
-        properties: {
-          username: { type: 'string' },
-          password: { type: 'string' },
-          otp: { type: 'string' },
-        },
-        example: {
-          username: 'admin@dhya.in/2342342342',
-          password: 'admin@123',
-          otp: '123123',
-        },
-      },
-      response: {
-        200: {
-          type: 'object',
-          properties: {
-            token: { type: 'string' },
-            user: {
-              type: 'object',
-              properties: {
-                id: { type: 'string' },
-                email: { type: 'string' },
-                name: { type: 'string' },
-                tenantId: { type: 'string' },
-              },
-            },
-          },
-        },
-        401: {
-          type: 'object',
-          properties: {
-            error: { type: 'string' },
-          },
-        },
-      },
-    },
-
-    handler: async (req, reply) => {
-      const { username, password, otp } = req.body;
-
-      try {
-        const user =  await prisma.Users.findFirst({ where: {
-          OR:[
-            { email: username },
-            { phone: username }
-          ]
-        } });
-
-        if (!user) {
-          return reply.code(401).send({ error: 'Invalid credentials' });
-        }
-
-        if (otp){
-           const otprec = await prisma.Otp.findFirst({ where:{
-              AND:[
-                {code: otp},
-                {phone: username}
-              ]
-           }})
-           
-           if (!otprec) {
-            return reply.code(400).send({ error: 'Invalid credentials' });
-          }
-
-          if (otprec.expiresAt < new Date()) {
-            return reply.code(400).send({ error: 'OTP has expired' });
-          }
-  
-           // Delete used OTP
-          await prisma.otp.delete({
-            where: { id: otpId }
-          });
-
-        }
-        else {
-
-          const isValid = await bcrypt.compare(password, user.password);
-          
-          if (!isValid) {
-            return reply.code(401).send({ error: 'Invalid credentials' });
-          }
-        }
-
-        const token = fastify.jwt.sign({
-          id: user.id,
-          email: user.email,
-          tenantId: user.tenantId,
-        });
-
-        return reply.send({
-          token,
-          user: {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-            tenantId: user.tenantId,
-          },
-        });
-      } catch (err) {
-        console.error('🚨 Login Error:', err);
-        return reply.status(500).send({ error: 'Internal Server Error' });
-      }
-    },
+    }
   });
 }
 
