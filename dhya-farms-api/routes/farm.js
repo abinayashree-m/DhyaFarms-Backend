@@ -121,7 +121,7 @@ async function farmRoutes(fastify, options) {
 
           if (!latestUpdatedAt || new Date(pond.updatedAt) > new Date(latestUpdatedAt)) {
             latestUpdatedAt = pond.updatedAt;
-            console.log('UpdatedAt for current pond:', latestUpdatedAt); 
+            
           }
 
           const pondDeviceCount = pond.devices?.length || 0;
@@ -148,7 +148,7 @@ async function farmRoutes(fastify, options) {
 
         const avgDO = doCount ? doSum / doCount : 0;
         const avgTemp = tempCount ? tempSum / tempCount : 0;
-        console.log('Latest Updated At:', latestUpdatedAt);
+      
 
         const response = {
           pond: {
@@ -160,7 +160,7 @@ async function farmRoutes(fastify, options) {
           },
           fish: fish,
         };
-        console.log("Final Response Body:", response); 
+        
 
         return reply.send(response);
       } catch (error) {
