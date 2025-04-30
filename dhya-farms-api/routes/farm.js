@@ -51,6 +51,7 @@ async function farmRoutes(fastify, options) {
                 temp_c: { type: 'number' },
                 total: { type: 'number' },
                 devices: { type: 'number' },
+                updatedAt: { type: 'string' },
               },
             },
             fish: {
@@ -65,6 +66,7 @@ async function farmRoutes(fastify, options) {
                   fcr: { type: 'number' },
                   feedToday: { type: 'number' },
                   daysInCycle: { type: 'number' },
+                  lastFeed: { type: 'string' },
                 },
               },
             },
@@ -86,6 +88,7 @@ async function farmRoutes(fastify, options) {
     },
     handler: async (request, reply) => {
       const { farmId } = request.params;
+      let latestUpdatedAt = null; 
 
       try {
         const ponds = await prisma.Ponds.findMany({
@@ -116,22 +119,36 @@ async function farmRoutes(fastify, options) {
             tempCount++;
           }
 
+          if (!latestUpdatedAt || new Date(pond.updatedAt) > new Date(latestUpdatedAt)) {
+            latestUpdatedAt = pond.updatedAt;
+            console.log('UpdatedAt for current pond:', latestUpdatedAt); 
+          }
+
           const pondDeviceCount = pond.devices?.length || 0;
           totalDevices += pondDeviceCount;
+
+          const today = new Date();
+          const lastFeed = pond.lastFeed ? new Date(pond.lastFeed) : today;
+          const numOfDays = Math.floor((today - lastFeed) / (1000 * 60 * 60 * 24));
+          
+          const growthRate = (numOfDays > 0) ? pond.avgWeight / numOfDays : pond.growthRate;
 
           fish.push({
             species: pond.species,
             avgWeight: pond.avgWeight,
-            growthRate: pond.growthRate,
+            growthRate: growthRate,
             totalStock: pond.totalStock,
             fcr: pond.fcr,
             feedToday: pond.feedToday,
             daysInCycle: pond.daysInCycle,
+            lastFeed: pond.lastFeed,
+            
           });
         }
 
         const avgDO = doCount ? doSum / doCount : 0;
         const avgTemp = tempCount ? tempSum / tempCount : 0;
+        console.log('Latest Updated At:', latestUpdatedAt);
 
         const response = {
           pond: {
@@ -139,9 +156,11 @@ async function farmRoutes(fastify, options) {
             temp_c: parseFloat(avgTemp.toFixed(2)),
             total: ponds.length,
             devices: totalDevices,
+            updatedAt: latestUpdatedAt || null, 
           },
           fish: fish,
         };
+        console.log("Final Response Body:", response); 
 
         return reply.send(response);
       } catch (error) {
@@ -164,7 +183,7 @@ async function farmRoutes(fastify, options) {
             type: 'object',
             properties: {
               id: { type: 'string' },
-              name: { type: 'string' },
+              name: { type: 'string' }, 
               farmType: { type: 'string' },
             },
           },
