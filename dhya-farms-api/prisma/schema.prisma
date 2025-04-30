@@ -176,7 +176,7 @@ model Device {
   insightLogs     DroneAIInsight[]
   LastSeen        LastSeen?
   DeviceMetric    DeviceMetric[]
-  supports        Support[]
+  //supports        Support[]
   createdAt       DateTime @default(now())
   updatedAt       DateTime @default(now())
   deletedAt       DateTime?
@@ -530,7 +530,7 @@ model Support {
   pondId        String 
   user          Users  @relation(fields: [userId], references: [id],onDelete: Cascade)
   deviceId      String?
-  device        Device?   @relation(fields: [deviceId], references: [deviceId])
+  //device        Device?   @relation(fields: [deviceId], references: [deviceId])
   issue         String
   resolution    String?
   screenshotUrl String?
