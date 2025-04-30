@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "migrate": "node ./node_modules/prisma/build/index.js migrate dev --name init",
+    "migrate": "node ./node_modules/prisma/build/index.js migrate deploy",           // ✅ Safe for production
     "seed": "node ./node_modules/prisma/build/index.js db seed",
-    "setup": "npm run migrate && npm run seed && npm run dev"
+    "start": "npm run migrate && npm run seed && node server.js", // ✅ use in production
+    "setup": "npm run migrate && npm run seed && npm run dev"     // ✅ use for local dev
   },
   "prisma": {
     "seed": "node prisma/seed.js"
