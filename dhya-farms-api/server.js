@@ -23,7 +23,9 @@ import pondRoutes from './routes/pond.js';
 import deviceRoutes from './routes/device.js';
 import userRoutes from './routes/user.js';
 import hubRoutes from './routes/hub.js';
-import weatherTrends from './routes/trends.js'; 
+import weatherTrends from './routes/trends.js';
+
+import SubscriptionRoutes from './routes/subscription.js';
 
 
 // ✅ Fastify Instance
@@ -60,7 +62,8 @@ const fastify = Fastify({
     await fastify.register(deviceRoutes);
     await fastify.register(userRoutes);
     await fastify.register(hubRoutes);
-    await fastify.register(weatherTrends); 
+    await fastify.register(weatherTrends);
+    await fastify.register(SubscriptionRoutes); 
 
     // ✅ Health route
     fastify.get('/', async () => {

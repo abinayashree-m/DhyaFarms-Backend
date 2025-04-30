@@ -74,6 +74,7 @@ async function authRoutes(fastify, options) {
           where: isEmail ? { email: username } : { phone: username }
         });
 
+
         if (!user) {
           return reply.code(401).send({ error: 'User not found. Please register first.' });
         }
