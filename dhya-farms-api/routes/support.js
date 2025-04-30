@@ -47,6 +47,18 @@ async function supportRoutes(fastify, options) {
             return reply.code(400).send({ error: 'Invalid user. Please register first.' });
           }
 
+          let deviceId = null;
+          if (req.body.deviceId) {
+            const deviceExists = await prisma.device.findUnique({
+              where: { id: req.body.deviceId }
+            });
+            if (!deviceExists) {
+              return reply.code(400).send({ error: 'Invalid deviceId. Device not found.' });
+            }
+            deviceId = req.body.deviceId;
+          }
+
+
           const currentDate = new Date();
           const dateString = currentDate.toISOString().split('T')[0].replace(/-/g, '');
           const lastTicket = await prisma.support.findFirst({
@@ -92,7 +104,8 @@ async function supportRoutes(fastify, options) {
           // await transporter.sendMail(mailOptions);
 
           const to = [];
-          to.push(process.env.ADMIN_MAIL)
+          to.push(process.env.ADMIN_MAIL);
+          //to.push('abisri2211@gmail.com');
           if(user.email){
             to.push(user.email)
           }
@@ -144,7 +157,7 @@ async function supportRoutes(fastify, options) {
       preHandler: [fastify.authenticate],
       schema: {
         tags: ['Support'],
-        summary: 'Update status,resolution,severity, of a support ticket',
+        summary: 'Update status, resolution, or severity of a support ticket',
         params: {
           type: 'object',
           properties: {
@@ -158,9 +171,8 @@ async function supportRoutes(fastify, options) {
             severity: { type: 'string' },
             resolution: { type: 'string' },
             status: { type: 'string' },
-            createdAt: { type: 'string', format: 'date-time' },
           },
-          minProperties: 1, // Require at least one field
+          minProperties: 1,
         },
         response: {
           200: {
@@ -187,19 +199,19 @@ async function supportRoutes(fastify, options) {
       },
       handler: async (req, reply) => {
         const { ticketno } = req.params;
-        const { severity, resolution,status } = req.body;
-      
+        const { severity, resolution, status } = req.body;
+    
         try {
           const ticket = await prisma.support.findFirst({
             where: { ticketno },
           });
-      
+    
           if (!ticket) {
             return reply.code(404).send({ error: 'Ticket not found' });
           }
-      
+    
           const updatedTicket = await prisma.support.update({
-            where: { id: ticket.id },
+            where: { id: ticket.id }, // ✅ Safe because ID is always unique
             data: {
               ...(severity && { severity: severity.toUpperCase() }),
               ...(status && { status: status.toUpperCase() }),
@@ -207,17 +219,17 @@ async function supportRoutes(fastify, options) {
               updatedAt: new Date(),
             },
           });
-      
+    
           reply.send({
             message: 'Support ticket updated successfully.',
             updatedTicket,
           });
         } catch (err) {
-          console.error(err);
+          console.error('Update ticket error:', err);
           reply.code(500).send({ error: 'Internal Server Error', details: err.message });
         }
-      }
-    });
+      },
+    });    
   });
 }
 
