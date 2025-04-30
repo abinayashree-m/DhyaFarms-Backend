@@ -70,41 +70,21 @@ async function authRoutes(fastify, options) {
       try {
         let user;
         const isEmail = username.includes('@');
+        user = await fastify.prisma.users.findFirst({
+          where: isEmail ? { email: username } : { phone: username }
+        });
+
+        if (!user) {
+          return reply.code(401).send({ error: 'User not found. Please register first.' });
+        }
+
   
         if (otp) {
           // 🔥 Skip OTP verification - already verified on frontend
           // Try finding the user
-          user = await fastify.prisma.users.findFirst({
-            where: isEmail ? { email: username } : { phone: username }
-          });
-  
-          // ⚡ If user not found, auto-create
-          if (!user) {
-            const tenantId = `tenant_${uuidv4().split('-')[0]}`; // optional if multi-tenant
-  
-            user = await fastify.prisma.users.create({
-              data: {
-                name: username,
-                email: isEmail ? username : null,
-                phone: isEmail ? null : username,
-                password: '', // No password for OTP user
-                preferLang: 'en',
-                latitude: '0',
-                longitude: '0',
-                tenantId
-              }
-            });
-          }
-  
+        
         } else {
           // 🛡️ Password login flow
-          user = await fastify.prisma.users.findFirst({
-            where: isEmail ? { email: username } : { phone: username }
-          });
-  
-          if (!user) {
-            return reply.code(401).send({ error: 'User not found. Please register.' });
-          }
   
           const isValid = await bcrypt.compare(password, user.password || '');
           if (!isValid) {
