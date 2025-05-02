@@ -60,16 +60,25 @@ async function supportRoutes(fastify, options) {
 
 
           const currentDate = new Date();
-          const dateString = currentDate.toISOString().split('T')[0].replace(/-/g, '');
+
+          // Format: YYYYMMDDHHMM (only first 2 digits of minute)
+          const year = currentDate.getFullYear();
+          const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+          const day = String(currentDate.getDate()).padStart(2, '0');
+          const hour = String(currentDate.getHours()).padStart(2, '0');
+          const minute = String(currentDate.getMinutes()).padStart(2, '0').slice(0, 2); // First 2 digits
+          const datePrefix = `${year}${month}${day}${hour}${minute}`;
+          
           const lastTicket = await prisma.support.findFirst({
-            where: { ticketno: { startsWith: dateString } },
+            where: { ticketno: { startsWith: datePrefix } },
             orderBy: { ticketno: 'desc' },
           });
-
+          
           const nextTicketNumber = lastTicket
             ? (parseInt(lastTicket.ticketno.slice(-4)) + 1).toString().padStart(4, '0')
             : '0001';
-          const ticketno = `${dateString}${nextTicketNumber}`;
+          
+          const ticketno = `${datePrefix}${nextTicketNumber}`;
           
 
           const ticket = await prisma.support.create({
