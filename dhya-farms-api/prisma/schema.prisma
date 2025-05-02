@@ -431,59 +431,64 @@ model Hub {
   farm   Farms   @relation(fields: [farmId], references: [id])
 }
 
-model Plan{
-  id Int @id @default(autoincrement())
-  name String
+
+model Plan {
+  id               Int      @id @default(autoincrement())
+  name             String
   subscriptionType String
-  amount Float    @default(0)
-  duration Int
-  currency String @default("INR")
-  maxFarms Int    @default(0)
-  maxDevices Int  @default(0)
-  trialPeriod Int @default(0)
+  amount           Float    @default(0)
+  maxFarms         Int      @default(0)
+  maxDevices       Int      @default(0)
+  trialPeriod      Int      @default(0)
+  duration         Int      @default(30) // Added duration field in days
+  currency         String   @default("INR") // Added currency field
 }
 
-model Purchases{
-  id                Int  @id @default(autoincrement())
-  amount            Float    @default(0)
-  planId            Int
-  dop               DateTime
-  paymentMethod?     String 
-  paymentStatus?    String
-  transactionId?     String
-  metaData?          String
-  razorpayPaymentId String
-  razorpayOrderId   String
-  razorpaySignature  String
+model Purchases {
+  id                 Int      @id @default(autoincrement())
+  amount             Float    @default(0)
+  planId             Int
+  dop                DateTime
+  status             String   @default("pending")
+  paymentMethod      String   @default("")
+  paymentStatus      String   @default("")
+  transactionId      String   @default("")
+  metaData           String   @default("")
+  razorpayPaymentId  String?
+  razorpayOrderId    String?
+  razorpaySignature  String?
+  razorpayresponse   String?
 }
 
-model Subcription{
-  id          Int @id @default(autoincrement())
+// Renamed from Subcription to Subscription (fixed typo)
+model Subscription {
+  id          Int       @id @default(autoincrement())
   userId      String
   planId      Int
   startDate   DateTime
   endDate     DateTime
   purchaseId  Int
   tenantId    String
-  status      StringDeviceAlert
-  trialPeriod Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  status      String    @default("inactive")
+  trialPeriod Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  deletedAt   DateTime?
 }
 
-model SubcriptionHistory{
-  id          Int @id @default(autoincrement())
+// Renamed from SubcriptionHistory to SubscriptionHistory (fixed typo)
+model SubscriptionHistory {
+  id          Int       @id @default(autoincrement())
   userId      String
   planId      Int
   startDate   DateTime
   endDate     DateTime
   purchaseId  Int
   tenantId    String
-  trialPeriod Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  trialPeriod Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  deletedAt   DateTime?
 }
 
 model Notification{
