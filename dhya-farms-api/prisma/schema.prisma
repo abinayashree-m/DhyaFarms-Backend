@@ -436,6 +436,8 @@ model Plan{
   name String
   subscriptionType String
   amount Float    @default(0)
+  duration Int
+  currency String @default("INR")
   maxFarms Int    @default(0)
   maxDevices Int  @default(0)
   trialPeriod Int @default(0)
@@ -446,13 +448,13 @@ model Purchases{
   amount            Float    @default(0)
   planId            Int
   dop               DateTime
-  status            String
-  paymentMethod     String 
-  paymentStatus     String
-  transactionId     String
-  metaData          String
-  razorpaypaymentId String
-  razorpayresponse  String
+  paymentMethod?     String 
+  paymentStatus?    String
+  transactionId?     String
+  metaData?          String
+  razorpayPaymentId String
+  razorpayOrderId   String
+  razorpaySignature  String
 }
 
 model Subcription{
@@ -463,7 +465,7 @@ model Subcription{
   endDate     DateTime
   purchaseId  Int
   tenantId    String
-  status      String
+  status      StringDeviceAlert
   trialPeriod Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
