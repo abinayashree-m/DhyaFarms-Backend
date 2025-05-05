@@ -24,6 +24,7 @@ import deviceRoutes from './routes/device.js';
 import userRoutes from './routes/user.js';
 import hubRoutes from './routes/hub.js';
 import weatherTrends from './routes/trends.js';
+import notificationRoutes from './routes/notification.js';
 
 import SubscriptionRoutes from './routes/subscription.js';
 
@@ -63,6 +64,7 @@ const fastify = Fastify({
     await fastify.register(userRoutes);
     await fastify.register(hubRoutes);
     await fastify.register(weatherTrends);
+    await fastify.register(notificationRoutes);
     await fastify.register(SubscriptionRoutes); 
 
     // ✅ Health route

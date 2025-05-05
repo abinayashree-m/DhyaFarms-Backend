@@ -18,7 +18,7 @@ async function notificationRoutes(fastify, options) {
         preHandler:[fastify.authenticate],
         handler: async(req, res)=>{
             const farmId = req.query.farmId ;
-            notifications = await prisma.Notification.findMany({
+           const notifications = await prisma.Notification.findMany({
                 where:{
                     farmId: farmId
                 }
@@ -32,18 +32,12 @@ async function notificationRoutes(fastify, options) {
         schema:{
             tags: ['Notifications'],
             summary: 'Get User Notifications',
-            security: [{ bearerAuth: [] }],
-            querystring: {
-                type: 'object',
-                properties: {
-                userId: { type: 'string' },
-                },
-            },
+            security: [{ bearerAuth: [] }]           
         },
         preHandler:[fastify.authenticate],
         handler: async(req, res)=>{
-            const userId = req.query.userId ;
-            notifications = await prisma.Notification.findMany({
+            const userId = req.user.id ;
+            const notifications = await prisma.Notification.findMany({
                 where:{
                     userId: userId
                 }

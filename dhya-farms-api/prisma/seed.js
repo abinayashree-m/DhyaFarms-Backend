@@ -34,7 +34,6 @@ async function main() {
   
   // Delete subscription related records
   await prisma.SubcriptionHistory.deleteMany();
-  await prisma.Subcription.deleteMany();
   await prisma.Purchases.deleteMany();
   
   // Delete farms before users
@@ -149,86 +148,93 @@ async function main() {
   
 
   // Add this inside your main function, after creating farms but before creating pond devices
-// First, create one weather station device per farm
-for (const farm of farms) {
-  // Create weather station device
-  const weatherStationId = `weather-station-${farm.name.replace(/\s+/g, '-').toLowerCase()}`;
-  
-  const weatherStation = await prisma.Device.create({
-    data: {
-      deviceId: weatherStationId,
-      type: 'weather',
-      status: 'active',
-      location: 'Farm Center',
-      farmId: farm.id  // Associate directly with farm instead of pond
-    }
-  });
-
-  // Create 24 hours of weather logs for the weather station
-  const logsCount = 24;
-  const now = new Date();
-  
-  for (let j = 0; j < logsCount; j++) {
-    const logTime = new Date(now);
-    logTime.setHours(now.getHours() - j);
+  // First, create one weather station device per farm
+  for (const farm of farms) {
+    // Create weather station device
+    const weatherStationId = `weather-station-${farm.name.replace(/\s+/g, '-').toLowerCase()}`;
     
-    // Generate base values that will be slightly modified for each hour
-    // to create more realistic patterns
-    const baseTemp = 25 + (Math.sin(j * Math.PI / 12) * 5); // Temperature varies through the day
-    const baseHumidity = 60 + (Math.cos(j * Math.PI / 12) * 20); // Inverse to temperature
-    const baseWindSpeed = 5 + (Math.random() * 3); // Relatively stable with small variations
-    
-    await prisma.WeatherLog.create({
+    const weatherStation = await prisma.Device.create({
       data: {
-        deviceId: weatherStation.deviceId,
-        timestamp: logTime,
-        farmId: farm.id,
-        // Temperature varies throughout the day
-        air_temp_c: parseFloat((baseTemp + (Math.random() * 2 - 1)).toFixed(2)),
-        // Humidity inverse to temperature
-        humidity_percent: parseFloat((baseHumidity + (Math.random() * 5 - 2.5)).toFixed(2)),
-        // Wind speed with small variations
-        wind_speed_mps: parseFloat((baseWindSpeed + (Math.random() * 2 - 1)).toFixed(2)),
-        // Wind direction changes gradually
-        wind_direction_deg: parseFloat(((j * 15 + Math.random() * 30) % 360).toFixed(2)),
-        // Solar rotation based on time of day (0 at night, max during day)
-        solar_rotation_deg: parseFloat((j >= 6 && j <= 18 ? 
-          180 + Math.sin((j - 6) * Math.PI / 12) * 180 : 
-          0).toFixed(2)),
-        // UV index follows daylight pattern
-        uvi_index: j > 6 && j <= 18 ? 
-          Math.floor(Math.sin((j - 6) * Math.PI / 12) * 10) : 
-          0,
-        // Light intensity follows daylight pattern
-        light_intensity_lux: parseFloat((j >= 6 && j <= 18 ? 
-          Math.sin((j - 6) * Math.PI / 12) * 100000 : 
-          0).toFixed(2)),
-        // Barometric pressure with slight variations
-        baro_pressure_hpa: parseFloat((1013 + Math.sin(j * Math.PI / 12) * 20).toFixed(2)),
-        // Random rainfall with more chances early morning
-        rainfall_mm: parseFloat((j >= 4 && j <= 8 ? 
-          Math.random() * 5 : 
-          Math.random() * 0.5).toFixed(2)),
-        battery_level: Math.floor(95 + Math.random() * 5), // 95-100%
-        signal_strength: Math.floor(90 + Math.random() * 10), // 90-100%
-        location_coordinates: { 
-          lat: parseFloat((Math.random() * 0.0001).toFixed(6)), 
-          lng: parseFloat((Math.random() * 0.0001).toFixed(6))
-        },
-        isLive: j === 0 // Only the most recent reading is live
+        deviceId: weatherStationId,
+        type: 'weather',
+        status: 'active',
+        location: 'Farm Center',
+        farmId: farm.id  // Associate directly with farm instead of pond
       }
     });
+
+    // Create 24 hours of weather logs for the weather station
+    const logsCount = 24;
+    const now = new Date();
+    
+    for (let j = 0; j < logsCount; j++) {
+      const logTime = new Date(now);
+      logTime.setHours(now.getHours() - j);
+      
+      // Generate base values that will be slightly modified for each hour
+      // to create more realistic patterns
+      const baseTemp = 25 + (Math.sin(j * Math.PI / 12) * 5); // Temperature varies through the day
+      const baseHumidity = 60 + (Math.cos(j * Math.PI / 12) * 20); // Inverse to temperature
+      const baseWindSpeed = 5 + (Math.random() * 3); // Relatively stable with small variations
+      
+      await prisma.WeatherLog.create({
+        data: {
+          deviceId: weatherStation.deviceId,
+          timestamp: logTime,
+          farmId: farm.id,
+          // Temperature varies throughout the day
+          air_temp_c: parseFloat((baseTemp + (Math.random() * 2 - 1)).toFixed(2)),
+          // Humidity inverse to temperature
+          humidity_percent: parseFloat((baseHumidity + (Math.random() * 5 - 2.5)).toFixed(2)),
+          // Wind speed with small variations
+          wind_speed_mps: parseFloat((baseWindSpeed + (Math.random() * 2 - 1)).toFixed(2)),
+          // Wind direction changes gradually
+          wind_direction_deg: parseFloat(((j * 15 + Math.random() * 30) % 360).toFixed(2)),
+          // Solar rotation based on time of day (0 at night, max during day)
+          solar_rotation_deg: parseFloat((j >= 6 && j <= 18 ? 
+            180 + Math.sin((j - 6) * Math.PI / 12) * 180 : 
+            0).toFixed(2)),
+          // UV index follows daylight pattern
+          uvi_index: j > 6 && j <= 18 ? 
+            Math.floor(Math.sin((j - 6) * Math.PI / 12) * 10) : 
+            0,
+          // Light intensity follows daylight pattern
+          light_intensity_lux: parseFloat((j >= 6 && j <= 18 ? 
+            Math.sin((j - 6) * Math.PI / 12) * 100000 : 
+            0).toFixed(2)),
+          // Barometric pressure with slight variations
+          baro_pressure_hpa: parseFloat((1013 + Math.sin(j * Math.PI / 12) * 20).toFixed(2)),
+          // Random rainfall with more chances early morning
+          rainfall_mm: parseFloat((j >= 4 && j <= 8 ? 
+            Math.random() * 5 : 
+            Math.random() * 0.5).toFixed(2)),
+          battery_level: Math.floor(95 + Math.random() * 5), // 95-100%
+          signal_strength: Math.floor(90 + Math.random() * 10), // 90-100%
+          location_coordinates: { 
+            lat: parseFloat((Math.random() * 0.0001).toFixed(6)), 
+            lng: parseFloat((Math.random() * 0.0001).toFixed(6))
+          },
+          isLive: j === 0 // Only the most recent reading is live
+        }
+      });
+    }
+    
+    console.log(`✅ Created weather station ${weatherStationId} with ${logsCount} logs for farm ${farm.name}`);
   }
-  
-  console.log(`✅ Created weather station ${weatherStationId} with ${logsCount} logs for farm ${farm.name}`);
-}
 
   
   const species = await prisma.Species.findMany();
   const pondSizes = await prisma.PondSizes.findMany();
   const getRandomItem = (array) => array[Math.floor(Math.random() * array.length)];
   const pondsToCreate = [];
+  
+  // Create a unique counter for each farm to ensure pond names are unique
+  const farmPondCounters = {};
+  
   for (const farm of farms) {
+    // Initialize counter for this farm
+    farmPondCounters[farm.id] = 1;
+    
     // Create 3-5 ponds per farm
     const pondCount = Math.floor(Math.random() * 3) + 3;
     console.log("pond count "+ pondCount);
@@ -250,8 +256,9 @@ for (const farm of farms) {
       const lastFeed = new Date();
       lastFeed.setHours(lastFeed.getHours() - Math.floor(Math.random() * 72));
       
+      // Use farm ID in the pond name to ensure uniqueness across farms
       pondsToCreate.push({
-        name: `Pond ${farm.name.substring(0, 1)}${randomSpecies.speciesType.substring(0, 2)}${i}`,
+        name: `Pond ${farm.id.substring(0, 3)}-${randomSpecies.speciesType.substring(0, 2)}${farmPondCounters[farm.id]}`,
         size: randomSize.sizeType,
         density: density,
         species: randomSpecies.speciesType,
@@ -264,6 +271,9 @@ for (const farm of farms) {
         totalStock: totalStock,
         farmId: farm.id
       });
+      
+      // Increment counter for this farm
+      farmPondCounters[farm.id]++;
     }
   }
   
@@ -276,39 +286,27 @@ for (const farm of farms) {
   
   console.log(`✅ Created ${createdPonds.length} ponds across ${farms.length} farms`);
 
-  
- 
-  // const [pond1, pond2] = await Promise.all([
-  //   prisma.Ponds.create({ data: { 
-  //     name: 'Pond A1', 
-  //     farmId: farm1.id, 
-  //     size: '1Acre', 
-  //     density: 100, 
-  //     species: 'Tilapia',
-  //     lastFeed: lastFeed,
-  //     avgWeight: avgWeight,
-  //     growthRate: growthRate,
-  //     feedToday: feedToday,
-  //     fcr: fcr,
-  //     daysInCycle: daysInCycle,
-  //     totalStock: totalStock,
-  //    } }),
-  //   prisma.Ponds.create({ data: { name: 'Pond A2', farmId: farm1.id, size: '1Acre', density: 100, species: 'Rohu' } }),
-  // ]);
-
-  // const [pond3, pond4] = await Promise.all([
-  //   prisma.Ponds.create({ data: { name: 'Pond B1', farmId: farm2.id, size: '1Acre', density: 100, species: 'Tilapia' } }),
-  //   prisma.Ponds.create({ data: { name: 'Pond B2', farmId: farm2.id, size: '1Acre', density: 100, species: 'Catla' } }),
-  // ]);
-
   // Step 5: Add devices + sensor data
+  // Maintain a set of already used device IDs to prevent duplicates
+  const usedDeviceIds = new Set();
 
   for (const pond of createdPonds) {
     // Create 1-2 devices per pond
     const deviceCount = Math.floor(Math.random() * 2) + 1;
     
     for (let i = 1; i <= deviceCount; i++) {
-      const deviceId = `device-${pond.name.replace(/\s+/g, '-').toLowerCase()}-${i}`;
+      // Create a unique device ID using pond ID which is guaranteed to be unique
+      const deviceId = `device-${pond.id.substring(0, 6)}-${i}`;
+      
+      // Check if this device ID is already used
+      if (usedDeviceIds.has(deviceId)) {
+        console.log(`⚠️ Skipping duplicate device ID: ${deviceId}`);
+        continue;
+      }
+      
+      // Add to used device IDs set
+      usedDeviceIds.add(deviceId);
+      
       console.log(deviceId);
       // Create the device
       const device = await prisma.Device.create({
@@ -321,13 +319,13 @@ for (const farm of farms) {
         }
       });
 
-         // Create DeviceAlert instead of supportTicket
-    await prisma.DeviceAlert.create({
-      data: {
-        deviceId: device.deviceId,
-        message: 'Sensor needs calibration',
-      },
-    });
+      // Create DeviceAlert instead of supportTicket
+      await prisma.DeviceAlert.create({
+        data: {
+          deviceId: device.deviceId,
+          message: 'Sensor needs calibration',
+        },
+      });
       
       // Create some sample AQIS logs
       const logsCount = 24; // 24 hours worth of data
@@ -337,7 +335,7 @@ for (const farm of farms) {
         const logTime = new Date(now);
         logTime.setHours(now.getHours() - j);
         
-       const asqilog =  await prisma.AQISLogs.create({
+        const asqilog = await prisma.AQISLogs.create({
           data: {
             deviceId: device.deviceId,
             timestamp: logTime,
@@ -362,26 +360,25 @@ for (const farm of farms) {
           }
         });
         
-              await prisma.ponds.update({
-                where:{
-                  id: asqilog.pondId
-                },
-                data:{
-                  do_mg_l: asqilog.do_mg_l,
-                  temp_c: asqilog.do_mg_l,
-                  ph: asqilog.do_mg_l,
-                  ammonia: asqilog.do_mg_l,
-                  nitrite: asqilog.do_mg_l,
-                  nitrate: asqilog.do_mg_l,
-                  salinity: asqilog.do_mg_l,
-                  turbidity: asqilog.do_mg_l,
-                  tds: asqilog.do_mg_l,
-                  orp: asqilog.do_mg_l,
-                  chlorine: asqilog.do_mg_l,
-                  water_level: asqilog.do_mg_l,
-                }
-        
-              })
+        await prisma.ponds.update({
+          where:{
+            id: asqilog.pondId
+          },
+          data:{
+            do_mg_l: asqilog.do_mg_l,
+            temp_c: asqilog.temp_c, // Fixed: was copying do_mg_l to all fields
+            ph: asqilog.ph,
+            ammonia: asqilog.ammonia,
+            nitrite: asqilog.nitrite,
+            nitrate: asqilog.nitrate,
+            salinity: asqilog.salinity,
+            turbidity: asqilog.turbidity,
+            tds: asqilog.tds,
+            orp: asqilog.orp,
+            chlorine: asqilog.chlorine,
+            water_level: asqilog.water_level,
+          }
+        });
       }
       
       console.log(`✅ Created device ${deviceId} with ${logsCount} logs for pond ${pond.name}`);
@@ -422,88 +419,105 @@ for (const farm of farms) {
         },
         data:{
           do_mg_l: manual.do_mg_l,
-          temp_c: manual.do_mg_l,
-          ph: manual.do_mg_l,
-          ammonia: manual.do_mg_l,
-          nitrite: manual.do_mg_l,
-          nitrate: manual.do_mg_l,
-          salinity: manual.do_mg_l,
-          turbidity: manual.do_mg_l,
-          tds: manual.do_mg_l,
-          orp: manual.do_mg_l,
-          chlorine: manual.do_mg_l,
-          water_level: manual.do_mg_l,
+          temp_c: manual.temp_c, // Fixed: was copying do_mg_l to all fields 
+          ph: manual.ph,
+          ammonia: manual.ammonia,
+          nitrite: manual.nitrite,
+          nitrate: manual.nitrate,
+          salinity: manual.salinity,
+          turbidity: manual.turbidity,
+          tds: manual.tds,
+          orp: manual.orp,
+          chlorine: manual.chlorine,
+          water_level: manual.water_level,
         }
-
-      })
+      });
     }
     console.log(`✅ Created 5 manual logs for pond ${pond.name}`);
   }
 
-  // const createDeviceWithSensorData = async (pondId, deviceId) => {
-  //   const device = await prisma.Device.create({
-  //     data: {
-  //       deviceId,
-  //       type: 'aqis',
-  //       status: 'active',
-  //       location: 'Underwater',
-  //       pondId,
-  //     },
-  //   });
-
-    // Create AQISLog entries instead of sensorData
-    // const aqisLogs = Array.from({ length: 10 }).map(() => ({
-    //   deviceId: device.deviceId,
-    //   timestamp: new Date(),
-    //   pondId: pondId,
-    //   farmId: farm1.id,
-    //   do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)),
-    //   temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)),
-    //   ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)),
-    //   ammonia: parseFloat((Math.random() * 0.5).toFixed(2)),
-    //   nitrite: parseFloat((Math.random() * 0.5).toFixed(2)),
-    //   nitrate: parseFloat((Math.random() * 5).toFixed(2)),
-    //   salinity: parseFloat((Math.random() * 0.5).toFixed(2)),
-    //   turbidity: parseFloat((Math.random() * 10).toFixed(2)),
-    //   tds: parseFloat((Math.random() * 100).toFixed(2)),
-    //   orp: parseFloat((Math.random() * 100).toFixed(2)),
-    //   chlorine: parseFloat((Math.random() * 0.1).toFixed(2)),
-    //   water_level: parseFloat((Math.random() * 100).toFixed(2)),
-    //   battery_level: Math.floor(Math.random() * 100),
-    //   signal_strength: Math.floor(Math.random() * 100),
-    //   location_coordinates: { lat: 0, lng: 0 },
-    //   isLive: false
-    // }));
-
-    // Create AQISLog entries one by one since createMany requires all fields
-    // for (const log of aqisLogs) {
-    //   await prisma.AQISLogs.create({
-    //     data: log
-    //   });
-    // }
-
-    // // Create DeviceAlert instead of supportTicket
-    // await prisma.DeviceAlert.create({
-    //   data: {
-    //     deviceId: device.deviceId,
-    //     message: 'Sensor needs calibration',
-    //   },
-    // });
-  
-
-  // Step 6: Populate ponds
-  // await Promise.all([
-  //   createDeviceWithSensorData(pond1.id, 'device-a1'),
-  //   createDeviceWithSensorData(pond1.id, 'device-a2'),
-  //   createDeviceWithSensorData(pond2.id, 'device-a3'),
-  //   createDeviceWithSensorData(pond2.id, 'device-a4'),
-  //   createDeviceWithSensorData(pond3.id, 'device-b1'),
-  //   createDeviceWithSensorData(pond3.id, 'device-b2'),
-  //   createDeviceWithSensorData(pond4.id, 'device-b3'),
-  //   createDeviceWithSensorData(pond4.id, 'device-b4'),
-  // ]);
-
   console.log('✅ Multi-tenant seed data inserted successfully.');
+
+  // Get a random pond for each farm for notifications that require a pondId
+  const farm1Ponds = createdPonds.filter(pond => pond.farmId === farm1.id);
+  const farm2Ponds = createdPonds.filter(pond => pond.farmId === farm2.id);
+  
+  const randomPond1 = farm1Ponds.length > 0 ? farm1Ponds[Math.floor(Math.random() * farm1Ponds.length)] : null;
+  const randomPond2 = farm2Ponds.length > 0 ? farm2Ponds[Math.floor(Math.random() * farm2Ponds.length)] : null;
+
+  // Create notifications for admin user - Now with pondId for all notifications
+  const notifications = [
+    // Farm notifications
+    {
+      userId: admin.id,
+      type: 'alert',
+      farmId: farm2.id,
+      pondId: randomPond2 ? randomPond2.id : undefined, // Add pondId from farm2's ponds
+      notifyType: 'farm_alert',
+      title: 'Weather Warning',
+      message: 'Heavy rain expected in next 24 hours',
+      severity: 'high',
+      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      createdAt: new Date()
+    },
+    {
+      userId: admin.id,
+      type: 'info', 
+      farmId: farm2.id,
+      pondId: randomPond2 ? randomPond2.id : undefined, // Add pondId from farm2's ponds
+      notifyType: 'farm_info',
+      title: 'Farm Maintenance',
+      message: 'Monthly equipment maintenance due',
+      severity: 'low',
+      expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+      createdAt: new Date()
+    },
+    // User notifications
+    {
+      userId: admin.id,
+      type: 'alert',
+      farmId: farm2.id, // Add farmId for consistency
+      pondId: randomPond2 ? randomPond2.id : undefined, // Add pondId from farm2's ponds
+      notifyType: 'user_alert',
+      title: 'Account Security',
+      message: 'Please update your password',
+      severity: 'high',
+      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+      createdAt: new Date()
+    },
+    {
+      userId: admin.id,
+      type: 'info',
+      farmId: farm2.id, // Add farmId for consistency
+      pondId: randomPond2 ? randomPond2.id : undefined, // Add pondId from farm2's ponds
+      notifyType: 'user_info', 
+      title: 'Welcome',
+      message: 'Welcome to Dhya Aqua! Complete your profile setup.',
+      severity: 'low',
+      expiresAt: new Date(Date.now() + 168 * 60 * 60 * 1000),
+      createdAt: new Date()
+    }
+  ];
+
+  // Create notifications one by one to handle potential schema changes
+  for (const notification of notifications) {
+    try {
+      await prisma.Notification.create({
+        data: notification
+      });
+    } catch (error) {
+      console.error(`Failed to create notification: ${error.message}`);
+      // If the error is about an unknown field, log detailed information
+      if (error.message.includes('Unknown')) {
+        // Get the actual Notification model fields
+        const notificationModel = await prisma.$queryRaw`
+          SELECT column_name FROM information_schema.columns 
+          WHERE table_name = 'Notification'
+        `;
+        console.log('Available Notification fields:', notificationModel);
+      }
+    }
+  }
 }
 
 // Use top-level await for ES modules
