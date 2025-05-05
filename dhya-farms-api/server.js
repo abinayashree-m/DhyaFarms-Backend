@@ -41,6 +41,8 @@ const fastify = Fastify({
         'http://localhost:5173',
         'https://dhya.in',
         'https://dhya.co.in',
+        'https://www.dhya.in',
+        'https://www.dhya.co.in',
         'https://dhya-farms-front-end.vercel.app',
         'http://192.168.0.102',
         'https://dhyafarms-backend.onrender.com'
