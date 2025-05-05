@@ -222,7 +222,14 @@ async function main() {
   const pondSizes = await prisma.PondSizes.findMany();
   const getRandomItem = (array) => array[Math.floor(Math.random() * array.length)];
   const pondsToCreate = [];
+  
+  // Create a unique counter for each farm to ensure pond names are unique
+  const farmPondCounters = {};
+  
   for (const farm of farms) {
+    // Initialize counter for this farm
+    farmPondCounters[farm.id] = 1;
+    
     // Create 3-5 ponds per farm
     const pondCount = Math.floor(Math.random() * 3) + 3;
     console.log("pond count "+ pondCount);
@@ -244,8 +251,9 @@ async function main() {
       const lastFeed = new Date();
       lastFeed.setHours(lastFeed.getHours() - Math.floor(Math.random() * 72));
       
+      // Use farm ID in the pond name to ensure uniqueness across farms
       pondsToCreate.push({
-        name: `Pond ${farm.name.substring(0, 1)}${randomSpecies.speciesType.substring(0, 2)}${i}`,
+        name: `Pond ${farm.id.substring(0, 3)}-${randomSpecies.speciesType.substring(0, 2)}${farmPondCounters[farm.id]}`,
         size: randomSize.sizeType,
         density: density,
         species: randomSpecies.speciesType,
@@ -258,6 +266,9 @@ async function main() {
         totalStock: totalStock,
         farmId: farm.id
       });
+      
+      // Increment counter for this farm
+      farmPondCounters[farm.id]++;
     }
   }
   
@@ -271,13 +282,26 @@ async function main() {
   console.log(`✅ Created ${createdPonds.length} ponds across ${farms.length} farms`);
 
   // Step 5: Add devices + sensor data
+  // Maintain a set of already used device IDs to prevent duplicates
+  const usedDeviceIds = new Set();
 
   for (const pond of createdPonds) {
     // Create 1-2 devices per pond
     const deviceCount = Math.floor(Math.random() * 2) + 1;
     
     for (let i = 1; i <= deviceCount; i++) {
-      const deviceId = `device-${pond.name.replace(/\s+/g, '-').toLowerCase()}-${i}`;
+      // Create a unique device ID using pond ID which is guaranteed to be unique
+      const deviceId = `device-${pond.id.substring(0, 6)}-${i}`;
+      
+      // Check if this device ID is already used
+      if (usedDeviceIds.has(deviceId)) {
+        console.log(`⚠️ Skipping duplicate device ID: ${deviceId}`);
+        continue;
+      }
+      
+      // Add to used device IDs set
+      usedDeviceIds.add(deviceId);
+      
       console.log(deviceId);
       // Create the device
       const device = await prisma.Device.create({
@@ -337,17 +361,17 @@ async function main() {
           },
           data:{
             do_mg_l: asqilog.do_mg_l,
-            temp_c: asqilog.do_mg_l,
-            ph: asqilog.do_mg_l,
-            ammonia: asqilog.do_mg_l,
-            nitrite: asqilog.do_mg_l,
-            nitrate: asqilog.do_mg_l,
-            salinity: asqilog.do_mg_l,
-            turbidity: asqilog.do_mg_l,
-            tds: asqilog.do_mg_l,
-            orp: asqilog.do_mg_l,
-            chlorine: asqilog.do_mg_l,
-            water_level: asqilog.do_mg_l,
+            temp_c: asqilog.temp_c, // Fixed: was copying do_mg_l to all fields
+            ph: asqilog.ph,
+            ammonia: asqilog.ammonia,
+            nitrite: asqilog.nitrite,
+            nitrate: asqilog.nitrate,
+            salinity: asqilog.salinity,
+            turbidity: asqilog.turbidity,
+            tds: asqilog.tds,
+            orp: asqilog.orp,
+            chlorine: asqilog.chlorine,
+            water_level: asqilog.water_level,
           }
         });
       }
@@ -390,17 +414,17 @@ async function main() {
         },
         data:{
           do_mg_l: manual.do_mg_l,
-          temp_c: manual.do_mg_l,
-          ph: manual.do_mg_l,
-          ammonia: manual.do_mg_l,
-          nitrite: manual.do_mg_l,
-          nitrate: manual.do_mg_l,
-          salinity: manual.do_mg_l,
-          turbidity: manual.do_mg_l,
-          tds: manual.do_mg_l,
-          orp: manual.do_mg_l,
-          chlorine: manual.do_mg_l,
-          water_level: manual.do_mg_l,
+          temp_c: manual.temp_c, // Fixed: was copying do_mg_l to all fields 
+          ph: manual.ph,
+          ammonia: manual.ammonia,
+          nitrite: manual.nitrite,
+          nitrate: manual.nitrate,
+          salinity: manual.salinity,
+          turbidity: manual.turbidity,
+          tds: manual.tds,
+          orp: manual.orp,
+          chlorine: manual.chlorine,
+          water_level: manual.water_level,
         }
       });
     }
