@@ -1,7 +1,7 @@
 import fp from 'fastify-plugin';
 import prisma from '../prisma.js';
 import Razorpay from 'razorpay';
-const { validateWebhookSignature } = require('razorpay/dist/utils/razorpay-utils');
+import validateWebhookSignature from 'razorpay/dist/utils/razorpay-utils.js';
 
 async function SubscriptionRoutes(fastify, options) {
   // Initialize Razorpay with your credentials
@@ -27,8 +27,8 @@ async function SubscriptionRoutes(fastify, options) {
         maxFarms: { type: 'number' },
         maxDevices: { type: 'number' },
         trialPeriod: { type: 'number' },
-        interval: { type: 'string' },
-        period: { type: 'number' },
+        interval: { type: 'number' },
+        period: { type: 'string' },
         duration: { type: 'number' },
         currency: { type: 'string' }
       }
@@ -87,8 +87,8 @@ async function SubscriptionRoutes(fastify, options) {
 
       // Create plan in Razorpay
       const razorpayPlan = await razorpay.plans.create({
-        period: interval,
-        interval: period,
+        period: period,
+        interval: interval,
         item: {
           name: name,
           amount: amountInPaise,
@@ -233,32 +233,34 @@ async function SubscriptionRoutes(fastify, options) {
         }
 
         // Create Razorpay customer
-        let customerId;
-        try {
-          const customer = await razorpay.customers.create({
-            name: user.name,
-            email: user.email, 
-            contact: user.phone,
-            notes: {
-              userId: user.id,
-              tenantId: user.tenantId
-            }
-          });
-          customerId = customer.id;
-        } catch (error) {
-          fastify.log.error('Error creating Razorpay customer:', error);
-          return reply.code(500).send({
-            success: false,
-            message: 'Error creating Razorpay customer',
-            error: error.message
-          });
-        }
+        // let customerId;
+        // try {
+        //   const customer = await razorpay.customers.create({
+        //     name: user.name,
+        //     email: user.email, 
+        //     contact: user.phone,
+        //     notes: {
+        //       userId: user.id,
+        //       tenantId: user.tenantId
+        //     }
+        //   });
+        //   customerId = customer.id;
+        // } catch (error) {
+        //   fastify.log.error('Error creating Razorpay customer:', error);
+        //   return reply.code(500).send({
+        //     success: false,
+        //     message: 'Error creating Razorpay customer',
+        //     error: error.message
+        //   });
+        // }
 
         // Validate subscription options
         const subscriptionOptions = {
           plan_id: plan.razorpayPlanId,
-          customer_id: customerId,
+          // customer_id: customerId,
           total_count: plan.totalCount,
+          quantity: 1,
+          customer_notify:1,
           notes: {
             userId,
             tenantId: user.tenantId,
@@ -298,7 +300,7 @@ async function SubscriptionRoutes(fastify, options) {
             startDate,
             endDate,
             subscriptionId: razorpaySubscription.id,
-            razorpayCustomerId: customerId,
+            // razorpayCustomerId: customerId,
             razorSubscriptionResponse: JSON.stringify(razorpaySubscription),
             razorpaySubscriptionId: razorpaySubscription.id,
             status: razorpaySubscription.status,
@@ -312,6 +314,7 @@ async function SubscriptionRoutes(fastify, options) {
         });
 
       } catch (error) {
+        console.log(error);
         fastify.log.error('Error creating subscription:', error);
         return reply.code(500).send({
           success: false,
