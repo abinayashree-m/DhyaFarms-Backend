@@ -156,6 +156,7 @@ async function deviceRoutes(fastify, options) {
   schema: {
     description: 'Get all devices belonging to a farm using farmId',
     tags: ['Device'],
+    summary: 'Get all devices by farmId',
     params: {
       type: 'object',
       properties: {

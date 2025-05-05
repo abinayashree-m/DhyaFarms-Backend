@@ -255,6 +255,7 @@ async function userRoutes(fastify, options) {
     schema: {
       description: 'Get the current authenticated user\'s settings',
       tags: ['User'],
+      summary: 'Get user settings',
       response: {
         200: {
           description: 'User settings successfully returned',
