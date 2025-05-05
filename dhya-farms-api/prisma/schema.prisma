@@ -434,8 +434,11 @@ model Hub {
 
 model Plan {
   id               Int      @id @default(autoincrement())
+  razorpayPlanId   String?
+  razorpayResponse String? 
   name             String
   subscriptionType String
+  totalCount       Int
   amount           Float    @default(0)
   maxFarms         Int      @default(0)
   maxDevices       Int      @default(0)
@@ -444,31 +447,24 @@ model Plan {
   currency         String   @default("INR") // Added currency field
 }
 
-model Purchases {
-  id                 Int      @id @default(autoincrement())
-  amount             Float    @default(0)
-  planId             Int
-  dop                DateTime
-  status             String   @default("pending")
-  paymentMethod      String   @default("")
-  paymentStatus      String   @default("")
-  transactionId      String   @default("")
-  metaData           String   @default("")
-  razorpayPaymentId  String?
-  razorpayOrderId    String?
-  razorpaySignature  String?
-  razorpayresponse   String?
-}
 
-// Renamed from Subcription to Subscription (fixed typo)
+
 model Subscription {
   id          Int       @id @default(autoincrement())
   userId      String
   planId      Int
-  startDate   DateTime
-  endDate     DateTime
-  purchaseId  Int
   tenantId    String
+  amount      Float?  
+  paymentDate DateTime?
+  startDate   DateTime?
+  endDate     DateTime?
+  subscriptionId String?
+  razorpayCustomerId String?
+  razorSubscriptionResponse String?
+  razorpayPaymentId  String?
+  razorpaySubscriptionId  String?
+  razorpaySignature  String?
+  razorpayresponse   String?
   status      String    @default("inactive")
   trialPeriod Int       @default(0)
   createdAt   DateTime  @default(now())
@@ -476,19 +472,20 @@ model Subscription {
   deletedAt   DateTime?
 }
 
-// Renamed from SubcriptionHistory to SubscriptionHistory (fixed typo)
 model SubscriptionHistory {
   id          Int       @id @default(autoincrement())
   userId      String
   planId      Int
-  startDate   DateTime
-  endDate     DateTime
-  purchaseId  Int
+  startDate   DateTime  @db.Timestamp() // Add timestamp validation
+  endDate     DateTime  @db.Timestamp() // Add timestamp validation
   tenantId    String
   trialPeriod Int       @default(0)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now())
   deletedAt   DateTime?
+
+  @@index([userId]) // Add index on userId for faster lookups
+  @@index([planId]) // Add index on planId
 }
 
 model Notification{

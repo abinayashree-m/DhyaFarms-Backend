@@ -5,10 +5,145 @@ const { validateWebhookSignature } = require('razorpay/dist/utils/razorpay-utils
 
 async function SubscriptionRoutes(fastify, options) {
   // Initialize Razorpay with your credentials
-  const razorpay = new Razorpay({
-    key_id: 'rzp_test_Y2wy8t1wD1AFaA',
-    key_secret: 'zSqRMpIa2ljBBpkieFYGmfLa',
-  });
+ const razorpay = new Razorpay({
+  key_id: process.env.RAZORPAY_KEY_ID,
+  key_secret: process.env.RAZORPAY_KEY_SECRET
+});
+
+
+  fastify.post('/subscriptions/create-plan', {
+  preHandler: [fastify.authenticate], // 🔐 JWT auth
+  schema: {
+    tags: ['Subscriptions'], 
+    summary: 'Create a new plan',
+    body: {
+      type: 'object',
+      required: ['name', 'subscriptionType', 'amount', 'interval', 'period'],
+      properties: {
+        name: { type: 'string' },
+        subscriptionType: { type: 'string' },
+        amount: { type: 'number' },
+        totalCount: { type: 'number' },
+        maxFarms: { type: 'number' },
+        maxDevices: { type: 'number' },
+        trialPeriod: { type: 'number' },
+        interval: { type: 'string' },
+        period: { type: 'number' },
+        duration: { type: 'number' },
+        currency: { type: 'string' }
+      }
+    },
+    response: {
+      201: {
+        type: 'object',
+        properties: {
+          success: { type: 'boolean' },
+          data: {
+            type: 'object',
+            properties: {
+              id: { type: 'number' },
+              name: { type: 'string' },
+              subscriptionType: { type: 'string' },
+              razorpayPlanId: { type: 'string' },
+              razorpayResponse: { type: 'string' },
+              amount: { type: 'number' },
+              maxFarms: { type: 'number' },
+              maxDevices: { type: 'number' },
+              trialPeriod: { type: 'number' },
+              duration: { type: 'number' },
+              currency: { type: 'string' }
+            }
+          }
+        }
+      }
+    }
+  },
+  handler: async (req, reply) => {
+    try {
+      const { 
+        name, 
+        subscriptionType, 
+        amount, 
+        totalCount,
+        maxFarms, 
+        maxDevices, 
+        trialPeriod,
+        interval,
+        period,
+        duration = 30,
+        currency = 'INR'
+      } = req.body;
+
+      // Validate required fields
+      if (!name || !subscriptionType || !amount || !interval || !period) {
+        return reply.status(400).send({ 
+          success: false, 
+          message: 'Missing required fields' 
+        });
+      }
+
+      // Convert amount to paise (Razorpay requires amount in smallest currency unit)
+      const amountInPaise = Math.round(amount * 100);
+
+      // Create plan in Razorpay
+      const razorpayPlan = await razorpay.plans.create({
+        period: interval,
+        interval: period,
+        item: {
+          name: name,
+          amount: amountInPaise,
+          currency: currency
+        },
+        notes: {
+          subscriptionType: subscriptionType,
+          maxFarms: maxFarms,
+          maxDevices: maxDevices,
+          trialPeriod: trialPeriod,
+          duration: duration
+        }
+      });
+
+      // Save plan to database
+      const plan = await prisma.plan.create({
+        data: {
+          name,
+          subscriptionType,
+          amount,
+          totalCount,
+          maxFarms,
+          maxDevices,
+          trialPeriod,
+          duration,
+          currency,
+          razorpayPlanId: razorpayPlan.id,
+          razorpayResponse: JSON.stringify(razorpayPlan)
+        }
+      });
+
+      return reply.status(201).send({
+        success: true,
+        data: plan
+      });
+      
+    } catch (error) {
+      console.error('Error creating plan:', error);
+      
+      // Handle specific Razorpay errors
+      if (error.statusCode) {
+        return reply.status(error.statusCode).send({
+          success: false,
+          error: error.error.description || 'Razorpay API error'
+        });
+      }
+
+      return reply.status(500).send({
+        success: false,
+        message: 'Server Error',
+        error: error.message
+      });
+    }
+  }
+});  
 
   fastify.get('/subscriptions/plans', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
@@ -35,11 +170,11 @@ async function SubscriptionRoutes(fastify, options) {
     },
   });
 
-  fastify.post('/subscriptions/create-order', {
+  fastify.post('/subscriptions/create-subscription', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
     schema: {
       tags: ['Subscriptions'],
-      summary: 'Create a new subscription',
+      summary: 'Create a new subscription', 
       body: {
         type: 'object',
         required: ['planId'],
@@ -61,48 +196,143 @@ async function SubscriptionRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const { planId } = req.body;
-      const plan = await prisma.Plan.findUnique({
-        where: {
-          id: planId,
-        },
-      });
-
-      if (!plan) {
-        return reply.code(404).send({ error: 'Plan not found' });
-      }
-
-      const orderid = `order_${Date.now()}`;
-
-      const options = {
-        amount: plan.amount * 100, // Convert amount to paise
-        currency: plan.currency || 'INR', // Default to INR if not specified
-        receipt: orderid,
-        notes: {},
-      };
-
       try {
-        const order = await razorpay.orders.create(options);
-        return reply.code(201).send(order);
+        // Validate user exists
+        const userId = req.user.id;
+        if (!userId) {
+          return reply.code(400).send({ error: 'User ID is required' });
+        }
+
+        const user = await prisma.users.findUnique({
+          where: { id: req.user.id }
+        });
+
+        if (!user) {
+          return reply.code(404).send({ error: 'User not found' });
+        }
+
+        // Validate plan exists
+        const { planId } = req.body;
+        if (!planId) {
+          return reply.code(400).send({ error: 'Plan ID is required' });
+        }
+
+        const plan = await prisma.Plan.findUnique({
+          where: {
+            id: planId,
+          },
+        });
+
+        if (!plan) {
+          return reply.code(404).send({ error: 'Plan not found' });
+        }
+
+        // Validate required user fields
+        if (!user.name || !user.email || !user.phone) {
+          return reply.code(400).send({ error: 'User name, email and phone are required' });
+        }
+
+        // Create Razorpay customer
+        let customerId;
+        try {
+          const customer = await razorpay.customers.create({
+            name: user.name,
+            email: user.email, 
+            contact: user.phone,
+            notes: {
+              userId: user.id,
+              tenantId: user.tenantId
+            }
+          });
+          customerId = customer.id;
+        } catch (error) {
+          fastify.log.error('Error creating Razorpay customer:', error);
+          return reply.code(500).send({
+            success: false,
+            message: 'Error creating Razorpay customer',
+            error: error.message
+          });
+        }
+
+        // Validate subscription options
+        const subscriptionOptions = {
+          plan_id: plan.razorpayPlanId,
+          customer_id: customerId,
+          total_count: plan.totalCount,
+          notes: {
+            userId,
+            tenantId: user.tenantId,
+            planId,
+            userName: user.name,
+            userEmail: user.email,
+            userPhone: user.phone,
+            trialPeriod: plan.trialPeriod
+          }
+        };
+
+        // Create Razorpay subscription
+        const razorpaySubscription = await razorpay.subscriptions.create(subscriptionOptions);
+
+        // Calculate dates
+        const currentDate = new Date();
+        let startDate = currentDate;
+        let endDate = null;
+        
+        if (razorpaySubscription.start_at) {
+          startDate = new Date(razorpaySubscription.start_at * 1000);
+        }
+        
+        if (razorpaySubscription.total_count && razorpaySubscription.current_start) {
+          const monthsToAdd = razorpaySubscription.total_count;
+          endDate = new Date(startDate);
+          endDate.setMonth(endDate.getMonth() + monthsToAdd);
+        }
+
+        // Create subscription in database
+        const subscription = await prisma.subscription.create({
+          data: {
+            userId,
+            planId,
+            tenantId: user.tenantId,
+            amount: plan.amount,
+            startDate,
+            endDate,
+            subscriptionId: razorpaySubscription.id,
+            razorpayCustomerId: customerId,
+            razorSubscriptionResponse: JSON.stringify(razorpaySubscription),
+            razorpaySubscriptionId: razorpaySubscription.id,
+            status: razorpaySubscription.status,
+            trialPeriod: plan.trialPeriod,
+          }
+        });
+        
+        return reply.status(201).send({
+          success: true,
+          data: subscription
+        });
+
       } catch (error) {
-        console.error('Error creating order:', error);
-        return reply.code(500).send({ error: 'Failed to create order' });
+        fastify.log.error('Error creating subscription:', error);
+        return reply.code(500).send({
+          success: false,
+          message: 'Error creating subscription',
+          error: error.message
+        });
       }
     },
-  });
-
-  fastify.post('/subscriptions/verify-payment', {
+});
+  
+fastify.post('/subscriptions/verify-payment', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
     schema: {
       tags: ['Subscriptions'],
       summary: 'Verify payment',
       body: {
         type: 'object',
-        required: ['planId', 'amount', 'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature'],
+        required: ['subscriptionId', 'razorpay_subscription_id', 'razorpay_payment_id', 'razorpay_signature'],
         properties: {
-          planId: { type: 'number' },
-          amount: { type: 'number' },
-          razorpay_order_id: { type: 'string' },
+          subscriptionId: { type: 'number' }, // Fixed type
+          razorpay_subscription_id: { type: 'string' },
           razorpay_payment_id: { type: 'string' },
           razorpay_signature: { type: 'string' },
         },
@@ -111,14 +341,50 @@ async function SubscriptionRoutes(fastify, options) {
         200: {
           type: 'object',
           properties: {
-            message: { type: 'string' },
-          },
+            success: { type: 'boolean' },
+            data: {
+              type: 'object',
+              properties: {
+                id: { type: 'number' },
+                status: { type: 'string' },
+                razorpayPaymentId: { type: 'string' },
+                razorpaySignature: { type: 'string' },
+                paymentDate: { type: 'string' },
+                razorpayresponse: { type: 'string' }
+              }
+            }
+          }
         },
-      },
+        400: {
+          type: 'object',
+          properties: {
+            status: { type: 'string' }
+          }
+        },
+        404: {
+          type: 'object', 
+          properties: {
+            success: { type: 'boolean' },
+            message: { type: 'string' }
+          }
+        },
+        500: {
+          type: 'object',
+          properties: {
+            status: { type: 'string' },
+            message: { type: 'string' }
+          }
+        }
+      }
     },
     handler: async (req, reply) => {
-      const { planId, amount, razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
-      const body = razorpay_order_id + "|" + razorpay_payment_id;
+      const { subscriptionId, razorpay_subscription_id, razorpay_payment_id, razorpay_signature } = req.body;
+      
+      if (!subscriptionId || !razorpay_subscription_id || !razorpay_payment_id || !razorpay_signature) {
+        return reply.code(400).send({ status: 'error', message: 'Missing required fields' });
+      }
+
+      const body = razorpay_subscription_id + "|" + razorpay_payment_id;
       const secret = razorpay.key_secret;
 
       try {
@@ -134,49 +400,34 @@ async function SubscriptionRoutes(fastify, options) {
             return reply.code(404).send({ status: 'error', message: 'User not found' });
           }
         
-          const plan = await prisma.Plan.findUnique({
-            where: {
-              id: planId,
-            },
+          const subscription = await prisma.subscription.findUnique({
+            where: { id: subscriptionId }
           });
-          
-          if (!plan) {
-            return reply.code(404).send({ status: 'error', message: 'Plan not found' });
+
+          if (!subscription) {
+            return reply.code(404).send({
+              success: false,
+              message: 'Subscription not found'
+            });
           }
 
-          const purchase = await prisma.Purchases.create({
+          const payment = await razorpay.payments.fetch(razorpay_payment_id);
+      
+          const updatedSubscription = await prisma.subscription.update({
+            where: { id: subscriptionId },
             data: {
-              amount: amount,
-              planId: planId,
-              dop: new Date(),
               razorpayPaymentId: razorpay_payment_id,
-              razorpayOrderId: razorpay_order_id,
               razorpaySignature: razorpay_signature,
-              status: 'completed',
-              paymentMethod: 'razorpay',
-              paymentStatus: 'success',
-              transactionId: razorpay_payment_id,
-              metaData: JSON.stringify({
-                order_id: razorpay_order_id,
-                payment_id: razorpay_payment_id
-              })
-            }
-          });
-          
-          await prisma.Subcription.create({
-            data: {
-              dop: new Date(),
-              planId: planId,
-              userId: req.user.id,
-              purchaseId: purchase.id,
-              startDate: new Date(),
-              endDate: new Date(new Date().getTime() + (plan.duration * 24 * 60 * 60 * 1000)), // Calculate end date by adding plan duration in days
-              tenantId: user.tenantId || '',
-              status: 'active'
+              paymentDate: new Date(),
+              status: payment.status === 'captured' ? 'active' : 'inactive',
+              razorpayresponse: JSON.stringify(payment)
             }
           });
 
-          return reply.code(200).send({ status: 'ok' });
+          return reply.send({
+            success: true,
+            data: updatedSubscription
+          });
         } else {
           return reply.code(400).send({ status: 'verification_failed' });
         }
@@ -185,7 +436,7 @@ async function SubscriptionRoutes(fastify, options) {
         return reply.code(500).send({ status: 'error', message: 'Error verifying payment' });
       }
     },
-  });
+});
 
   fastify.get('/subscriptions', {
     preHandler: [fastify.authenticate], // 🔐 JWT auth
