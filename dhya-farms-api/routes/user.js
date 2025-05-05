@@ -107,6 +107,229 @@ async function userRoutes(fastify, options) {
       }
     }
   });
+
+  
+  fastify.post('/user/change-phone', {
+    schema: {
+      tags: ['User'],
+      summary: 'Change user phone number using tenantId and old phone number',
+      body: {
+        type: 'object',
+        required: ['tenantId', 'oldPhone', 'newPhone'],
+        properties: {
+          tenantId: { type: 'string' },
+          oldPhone: { type: 'string' },
+          newPhone: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            message: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { tenantId, oldPhone, newPhone } = req.body;
+  
+      try {
+        const user = await fastify.prisma.users.findFirst({
+          where: {
+            tenantId,
+            phone: oldPhone
+          }
+        });
+  
+        if (!user) {
+          return reply.status(404).send({
+            error: 'User with provided tenantId and old phone number not found'
+          });
+        }
+  
+        await fastify.prisma.users.update({
+          where: { id: user.id },
+          data: { phone: newPhone }
+        });
+  
+        return reply.send({ message: 'Successfully changed new phone number' });
+      } catch (err) {
+        console.error('🚨 Phone Change Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
+    }
+  });
+
+
+    // Protect the route using JWT
+// fastify.put('user/settings', {
+//   preHandler: [fastify.authenticate]
+// }, async (request, reply) => {
+//   const userId = request.user.id;
+//   console.log('Decoded JWT user:', request.user); // Debug
+
+//   try {
+//     const user = await fastify.prisma.users.findUnique({  // 👈 Note `users` here
+//       where: { id: userId },
+//       select: {
+//         name: true,
+//         email: true,
+//         tenantId: true
+//       }
+//     });
+
+//     if (!user) {
+//       return reply.code(404).send({ error: 'User not found' });
+//     }
+
+//     return user;
+
+//   } catch (err) {
+//     fastify.log.error('Settings API error:', err);
+//     return reply.code(500).send({ error: 'Internal Server Error' });
+//   }
+// });
+ 
+fastify.put('/user/settings', {
+  preHandler: [fastify.authenticate],
+  schema: {
+      tags: ['User'],
+      summary: 'user settings',
+    body: {
+      type: 'object',
+      required: ['name', 'email', 'tenantId'],
+      properties: {
+        name: { type: 'string' },
+        email: { type: 'string' },
+        phone: { type: 'string' },
+        password: { type: 'string' },
+        language: { type: 'string' },
+        lat: { type: 'string' },
+        long: { type: 'string' },
+        location: { type: 'string' }
+
+      }
+    }
+  }
+}, async (request, reply) => {
+  const userId = request.user.id;
+  const {
+    name,
+    email,
+    phone,
+    password,
+    language,
+    lat,
+    long,
+    location,
+    tenantId
+  } = request.body;
+
+  try {
+    const updatedUser = await fastify.prisma.users.update({
+      where: { id: userId },
+      data: {
+        name,
+        email,
+        phone,
+        password,     // Optionally hash before saving
+        preferLang: language,
+        latitude: lat,
+        longitude: long,
+        location,
+        tenantId,
+        updatedAt: new Date()
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        preferLang: true,
+        latitude: true,
+        longitude: true,
+        location: true,
+        tenantId: true
+      }
+    });
+
+    return reply.send(updatedUser);
+
+  } catch (err) {
+    fastify.log.error('Update settings error:', err);
+    return reply.code(500).send({ error: 'Failed to update user settings' });
+  }
+});
+
+  
+  fastify.put('/user/settings/:tenantId', {
+    schema: {
+      tags: ['User'],
+      summary: 'Update user settings by tenantId',
+      params: {
+        type: 'object',
+        properties: {
+          tenantId: { type: 'string' }
+        },
+        required: ['tenantId']
+      },
+      body: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          email: { type: 'string' },
+          phone: { type: 'string' },
+          password: { type: 'string' },
+          language: { type: 'string' },
+          lat: { type: 'string' },
+          long: { type: 'string' },
+          location: { type: 'string' }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { tenantId } = req.params;
+      const { name, email, phone, password, language, lat, long, location } = req.body;
+  
+      try {
+        const user = await fastify.prisma.users.findFirst({
+          where: { tenantId }
+        });
+  
+        if (!user) {
+          return reply.status(404).send({ error: 'Tenant not found' });
+        }
+  
+        const dataToUpdate = {
+          ...(name && { name }),
+          ...(email && { email }),
+          ...(phone && { phone }),
+          ...(language && { preferLang: language }),
+          ...(lat && { latitude: lat }),
+          ...(long && { longitude: long }),
+          ...(location && { location })
+        };
+  
+        if (password) {
+          const hashedPassword = await bcrypt.hash(password, 10);
+          dataToUpdate.password = hashedPassword;
+        }
+  
+        const updatedUser = await fastify.prisma.users.update({
+          where: { id: user.id },
+          data: dataToUpdate
+        });
+  
+        return reply.send({ message: 'User settings updated successfully', user: updatedUser });
+  
+      } catch (err) {
+        console.error('🚨 Settings Update Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
+    }
+  });
+  
 }
 
 export default fp(userRoutes);
