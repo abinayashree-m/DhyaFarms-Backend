@@ -446,6 +446,58 @@ fastify.put('/user/settings', {
       }
     }
   });
+
+  fastify.put('/user/change-phonet', { 
+    schema: {
+      tags: ['User'],
+      summary: 'Change user phone number using tenantId and old phone number',
+      body: {
+        type: 'object',
+        required: ['tenantId', 'oldPhone', 'newPhone'],
+        properties: {
+          tenantId: { type: 'string' },
+          oldPhone: { type: 'string' },
+          newPhone: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          type: 'object',
+          properties: {
+            message: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { tenantId, oldPhone, newPhone } = req.body;
+  
+      try {
+        const user = await fastify.prisma.users.findFirst({
+          where: {
+            tenantId,
+            phone: oldPhone
+          }
+        });
+  
+        if (!user) {
+          return reply.status(404).send({
+            error: 'User with provided tenantId and old phone number not found'
+          });
+        }
+  
+        await fastify.prisma.users.update({
+          where: { id: user.id },
+          data: { phone: newPhone }
+        });
+  
+        return reply.send({ message: 'Successfully changed new phone number' });
+      } catch (err) {
+        console.error('🚨 Phone Change Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
+    }
+  });
   
 }
 
