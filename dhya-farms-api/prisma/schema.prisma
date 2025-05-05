@@ -8,51 +8,51 @@ datasource db {
 }
 
 model Users {
-  id         String   @id @default(uuid())
-  name       String
-  email      String?   @unique
-  phone      String?  @unique
-  password   String
-  tenantId   String?
-  isActive   Boolean  @default(true)
-  isAdmin    Boolean  @default(false)
-  apiKey     String?  @unique // 👈 optional for now
-  status     String? 
-  preferLang String
-  lastLogin  DateTime?
-  latitude   String
-  longitude  String
-  location   String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @default(now())
-  deletedAt  DateTime?
-  ownedFarms Farms[]
-  devices    Device[]
-  address    Address[]
-  roles      UserRoles[]
-  supports   Support[]
+  id            String         @id @default(uuid())
+  name          String
+  email         String?        @unique
+  phone         String?        @unique
+  password      String
+  tenantId      String?
+  isActive      Boolean        @default(true)
+  isAdmin       Boolean        @default(false)
+  apiKey        String?        @unique // 👈 optional for now
+  status        String?
+  preferLang    String
+  lastLogin     DateTime?
+  latitude      String
+  longitude     String
+  location      String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now())
+  deletedAt     DateTime?
+  ownedFarms    Farms[]
+  devices       Device[]
+  address       Address[]
+  roles         UserRoles[]
+  supports      Support[]
   Notifications Notification[]
 }
 
-model Otp{
-          id        Int @id @default(autoincrement())
-          phone     String
-          code      String
-          expiresAt DateTime
+model Otp {
+  id        Int      @id @default(autoincrement())
+  phone     String
+  code      String
+  expiresAt DateTime
 }
 
-model UserRoles{
-  id Int @id @default(autoincrement())
-  userId String
-  user Users @relation(fields:[userId], references: [id])
-  role String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
+model UserRoles {
+  id        Int       @id @default(autoincrement())
+  userId    String
+  user      Users     @relation(fields: [userId], references: [id])
+  role      String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
   deletedAt DateTime?
 }
 
 model Address {
-  id        Int      @id @default(autoincrement())
+  id        Int       @id @default(autoincrement())
   address   String
   city      String
   state     String
@@ -60,24 +60,24 @@ model Address {
   pincode   String
   latitude  String
   longitude String
-  userId    String 
+  userId    String
   user      Users     @relation(fields: [userId], references: [id])
   farmId    String
   farm      Farms     @relation(fields: [farmId], references: [id])
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
   deletedAt DateTime?
 }
 
 model Farms {
-  id        String   @id @default(uuid())
+  id        String    @id @default(uuid())
   name      String
   latitude  String
   longitude String
-  owner     Users @relation(fields: [ownerId], references: [id])
+  owner     Users     @relation(fields: [ownerId], references: [id])
   ownerId   String
   farmSize  String
-  farmType  String 
+  farmType  String
   waterSrc  String
   location  String
   notes     String
@@ -85,91 +85,88 @@ model Farms {
   Hub       Hub[]
   supports  Support[]
   address   Address[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?  
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
+  deletedAt DateTime?
 }
 
-
 model FarmTypes {
-  id Int @id @default(autoincrement())
-  name String
-  farmType String 
+  id       Int    @id @default(autoincrement())
+  name     String
+  farmType String
 }
 
 model FarmSizes {
-  id Int @id @default(autoincrement())
-  name String
+  id       Int    @id @default(autoincrement())
+  name     String
   sizeType String
 }
 
 model PondSizes {
-  id Int @id @default(autoincrement())
-  name String
+  id       Int    @id @default(autoincrement())
+  name     String
   sizeType String
 }
 
-model WaterSources{
-  id Int @id @default(autoincrement())
-  name String
+model WaterSources {
+  id      Int    @id @default(autoincrement())
+  name    String
   srcType String
 }
 
 model Species {
-  id Int @id @default(autoincrement())
-  name String
+  id          Int    @id @default(autoincrement())
+  name        String
   speciesType String
 }
 
-
 model Ponds {
-  id            String   @id @default(uuid())
-  name          String
-  size          String
-  density       Int       @default(0)
-  species       String
-  lastFeed      DateTime?
-  avgWeight     Float?    @default(0)
-  growthRate    Float?    @default(0)
-  feedToday     Float?    @default(0)
-  fcr           Float?    @default(0)
-  daysInCycle   Int?      @default(0)
-  totalStock    Float?    @default(0)
-  do_mg_l      Float?    @default(0)
-  temp_c        Float?    @default(0)
-  ph            Float?    @default(0)
-  ammonia       Float?    @default(0)
-  nitrite       Float?    @default(0)
-  nitrate       Float?    @default(0)
-  salinity      Float?    @default(0)
-  turbidity     Float?    @default(0)
-  tds           Float?    @default(0)
-  orp           Float?    @default(0)
-  chlorine      Float?    @default(0)
-  water_level   Float?    @default(0)
-  farmId        String
-  farm          Farms     @relation(fields: [farmId], references: [id])
-  devices       Device[]
-  supports      Support[]
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now())
-  deletedAt     DateTime?
-
+  id          String    @id @default(uuid())
+  name        String
+  size        String
+  density     Int       @default(0)
+  species     String
+  lastFeed    DateTime?
+  avgWeight   Float?    @default(0)
+  growthRate  Float?    @default(0)
+  feedToday   Float?    @default(0)
+  fcr         Float?    @default(0)
+  daysInCycle Int?      @default(0)
+  totalStock  Float?    @default(0)
+  do_mg_l     Float?    @default(0)
+  temp_c      Float?    @default(0)
+  ph          Float?    @default(0)
+  ammonia     Float?    @default(0)
+  nitrite     Float?    @default(0)
+  nitrate     Float?    @default(0)
+  salinity    Float?    @default(0)
+  turbidity   Float?    @default(0)
+  tds         Float?    @default(0)
+  orp         Float?    @default(0)
+  chlorine    Float?    @default(0)
+  water_level Float?    @default(0)
+  farmId      String
+  farm        Farms     @relation(fields: [farmId], references: [id])
+  devices     Device[]
+  supports    Support[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  deletedAt   DateTime?
 }
 
 model Device {
-  id              String   @id @default(uuid())
-  deviceId        String   @unique
-  type            String   // "aqis" | "weather" | "drone"
+  id              String           @id @default(uuid())
+  deviceId        String           @unique
+  type            String // "aqis" | "weather" | "drone"
   location        String?
-  status          String   @default("active")
+  status          String           @default("active")
   firmwareVersion String?
   lastSyncedAt    DateTime?
   pondId          String?
   farmId          String?
-  pond            Ponds?   @relation(fields: [pondId], references: [id])
+  pond            Ponds?           @relation(fields: [pondId], references: [id])
   userId          String?
-  user            Users?   @relation(fields: [userId], references: [id])
+  user            Users?           @relation(fields: [userId], references: [id])
   aqisLogs        AQISLogs[]
   weatherLogs     WeatherLog[]
   droneLogs       DroneSensorLog[]
@@ -177,14 +174,13 @@ model Device {
   LastSeen        LastSeen?
   DeviceMetric    DeviceMetric[]
   //supports        Support[]
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @default(now())
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @default(now())
   deletedAt       DateTime?
-
 }
 
-model FishLogs{
-  id  Int @id @default(autoincrement())
+model FishLogs {
+  id          Int      @id @default(autoincrement())
   pondId      String
   farmId      String
   userId      String
@@ -195,28 +191,27 @@ model FishLogs{
   totalStock  Float    @default(0)
   avgWeight   Float    @default(0)
   createdAt   DateTime @default(now())
-
 }
 
 model ManualLogs {
-  id          Int @id @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   pondId      String
   farmId      String
   userId      String
-  do_mg_l     Float    @default(0)
-  temp_c      Float    @default(0)
-  ph          Float    @default(0)
-  ammonia     Float    @default(0)
-  nitrite     Float    @default(0)
-  nitrate     Float    @default(0)
-  salinity    Float    @default(0)
-  turbidity   Float    @default(0)
-  tds         Float    @default(0)
-  orp         Float    @default(0)
-  chlorine    Float    @default(0)
-  water_level Float    @default(0)
+  do_mg_l     Float  @default(0)
+  temp_c      Float  @default(0)
+  ph          Float  @default(0)
+  ammonia     Float  @default(0)
+  nitrite     Float  @default(0)
+  nitrate     Float  @default(0)
+  salinity    Float  @default(0)
+  turbidity   Float  @default(0)
+  tds         Float  @default(0)
+  orp         Float  @default(0)
+  chlorine    Float  @default(0)
+  water_level Float  @default(0)
 
-  createdAt   DateTime @default(now())
+  createdAt DateTime @default(now())
 }
 
 model AQISLogs {
@@ -227,37 +222,39 @@ model AQISLogs {
   pondId    String
   farmId    String
 
-  do_mg_l     Float    @default(0)
-  temp_c      Float    @default(0)
-  ph          Float    @default(0)
-  ammonia     Float    @default(0)
-  nitrate     Float    @default(0)
-  nitrite     Float    @default(0)
-  salinity    Float    @default(0)
-  turbidity   Float    @default(0)
-  tds         Float    @default(0)
-  orp         Float    @default(0)
-  chlorine    Float    @default(0)
-  water_level Float    @default(0)
+  do_mg_l     Float @default(0)
+  temp_c      Float @default(0)
+  ph          Float @default(0)
+  ammonia     Float @default(0)
+  nitrate     Float @default(0)
+  nitrite     Float @default(0)
+  salinity    Float @default(0)
+  turbidity   Float @default(0)
+  tds         Float @default(0)
+  orp         Float @default(0)
+  chlorine    Float @default(0)
+  water_level Float @default(0)
 
-  battery_level        Int      @default(0)
-  signal_strength      Int      @default(0)
+  battery_level        Int  @default(0)
+  signal_strength      Int  @default(0)
   location_coordinates Json
 
-  isLive    Boolean  @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
+  isLive    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
   deletedAt DateTime?
+
   @@index([deviceId, timestamp])
 }
 
 model DeviceAlert {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   deviceId  String
   message   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
   deletedAt DateTime?
+
   @@index([deviceId, createdAt])
 }
 
@@ -268,18 +265,18 @@ model WeatherLog {
   timestamp DateTime
   farmId    String
 
-  air_temp_c          Float    @default(0)
-  humidity_percent    Float    @default(0)
-  wind_speed_mps      Float    @default(0)
-  wind_direction_deg  Float    @default(0)
-  solar_rotation_deg  Float    @default(0)
-  uvi_index           Int      @default(0)
-  light_intensity_lux Float    @default(0)
-  baro_pressure_hpa   Float    @default(0)
-  rainfall_mm         Float    @default(0)
+  air_temp_c          Float @default(0)
+  humidity_percent    Float @default(0)
+  wind_speed_mps      Float @default(0)
+  wind_direction_deg  Float @default(0)
+  solar_rotation_deg  Float @default(0)
+  uvi_index           Int   @default(0)
+  light_intensity_lux Float @default(0)
+  baro_pressure_hpa   Float @default(0)
+  rainfall_mm         Float @default(0)
 
-  battery_level        Int      @default(0)
-  signal_strength      Int      @default(0)
+  battery_level        Int  @default(0)
+  signal_strength      Int  @default(0)
   location_coordinates Json
 
   isLive    Boolean  @default(false)
@@ -295,8 +292,8 @@ model DeviceMetric {
   timestamp    DateTime
   messageCount Int      @default(0)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
   deletedAt DateTime?
 
   @@unique([deviceId, timestamp], name: "deviceId_timestamp")
@@ -309,20 +306,20 @@ model DroneSensorLog {
   timestamp DateTime
   pondId    String
 
-  depth_m              Float    @default(0)
-  speed_mps            Float    @default(0)
-  temperature_c        Float    @default(0)
-  battery_level        Int      @default(0)
-  signal_strength_lora Int      @default(0)
+  depth_m              Float @default(0)
+  speed_mps            Float @default(0)
+  temperature_c        Float @default(0)
+  battery_level        Int   @default(0)
+  signal_strength_lora Int   @default(0)
 
-  imu_heading Float    @default(0)
-  imu_yaw     Float    @default(0)
-  imu_pitch   Float    @default(0)
-  imu_roll    Float    @default(0)
+  imu_heading Float @default(0)
+  imu_yaw     Float @default(0)
+  imu_pitch   Float @default(0)
+  imu_roll    Float @default(0)
 
-  solar_voltage   Float    @default(0)
-  battery_voltage Float    @default(0)
-  charge_percent  Int      @default(0)
+  solar_voltage   Float @default(0)
+  battery_voltage Float @default(0)
+  charge_percent  Int   @default(0)
 
   video_type   String
   rx_device    String
@@ -351,10 +348,10 @@ model DroneAIInsight {
   video_url          String?
   infrared_image_url String?
 
-  fish_count_estimate Int      @default(0)
-  fish_size_min_cm    Float    @default(0)
-  fish_size_max_cm    Float    @default(0)
-  fish_size_avg_cm    Float    @default(0)
+  fish_count_estimate Int   @default(0)
+  fish_size_min_cm    Float @default(0)
+  fish_size_max_cm    Float @default(0)
+  fish_size_avg_cm    Float @default(0)
 
   fish_health_anomalies_detected Boolean
   dead_fish_detected             Boolean
@@ -364,34 +361,34 @@ model DroneAIInsight {
   cage_net_damage_detected  Boolean
   sludge_accumulation_level String
   sediment_clarity          String
-  water_visibility_depth_m  Float    @default(0)
+  water_visibility_depth_m  Float   @default(0)
 
   model_version          String
-  processing_duration_ms Int      @default(0)
+  processing_duration_ms Int    @default(0)
   source                 String
 
-  fish_health_confidence Float    @default(0)
-  dead_fish_confidence   Float    @default(0)
-  net_damage_confidence  Float    @default(0)
+  fish_health_confidence Float @default(0)
+  dead_fish_confidence   Float @default(0)
+  net_damage_confidence  Float @default(0)
 
   bounding_boxes Json
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
   deletedAt DateTime?
 
   @@index([deviceId, timestamp])
 }
 
 model UnknownDeviceLog {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   deviceId   String
   deviceType String?
   topic      String
   payload    Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @default(now())
+  deletedAt  DateTime?
 }
 
 model LastSeen {
@@ -403,7 +400,6 @@ model LastSeen {
   updatedAt DateTime @updatedAt
 }
 
-
 model RawLog {
   id         Int      @id @default(autoincrement())
   topic      String
@@ -411,8 +407,6 @@ model RawLog {
   rawPayload Json     @db.JsonB // Make sure this is a JsonB type in PostgreSQL
   timestamp  DateTime @default(now())
 }
-
-
 
 model Hub {
   id            String    @id @default(uuid())
@@ -428,26 +422,26 @@ model Hub {
   updatedAt     DateTime  @updatedAt
 
   farmId String
-  farm   Farms   @relation(fields: [farmId], references: [id])
+  farm   Farms  @relation(fields: [farmId], references: [id])
 }
 
-model Plan{
-  id Int @id @default(autoincrement())
-  name String
+model Plan {
+  id               Int    @id @default(autoincrement())
+  name             String
   subscriptionType String
-  amount Float    @default(0)
-  maxFarms Int    @default(0)
-  maxDevices Int  @default(0)
-  trialPeriod Int @default(0)
+  amount           Float  @default(0)
+  maxFarms         Int    @default(0)
+  maxDevices       Int    @default(0)
+  trialPeriod      Int    @default(0)
 }
 
-model Purchases{
-  id                Int  @id @default(autoincrement())
+model Purchases {
+  id                Int      @id @default(autoincrement())
   amount            Float    @default(0)
   planId            Int
   dop               DateTime
   status            String
-  paymentMethod     String 
+  paymentMethod     String
   paymentStatus     String
   transactionId     String
   metaData          String
@@ -455,8 +449,8 @@ model Purchases{
   razorpayresponse  String
 }
 
-model Subcription{
-  id          Int @id @default(autoincrement())
+model Subcription {
+  id          Int       @id @default(autoincrement())
   userId      String
   planId      Int
   startDate   DateTime
@@ -464,39 +458,39 @@ model Subcription{
   purchaseId  Int
   tenantId    String
   status      String
-  trialPeriod Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  trialPeriod Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  deletedAt   DateTime?
 }
 
-model SubcriptionHistory{
-  id          Int @id @default(autoincrement())
+model SubcriptionHistory {
+  id          Int       @id @default(autoincrement())
   userId      String
   planId      Int
   startDate   DateTime
   endDate     DateTime
   purchaseId  Int
   tenantId    String
-  trialPeriod Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now())
-  deletedAt DateTime?
+  trialPeriod Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @default(now())
+  deletedAt   DateTime?
 }
 
-model Notification{
-  id        Int  @id @default(autoincrement())
-  user        Users      @relation(fields: [userId], references: [id])
-  userId    String
-  type      String
-  farmId    String
-  pondId    String
+model Notification {
+  id         Int       @id @default(autoincrement())
+  user       Users     @relation(fields: [userId], references: [id])
+  userId     String
+  type       String
+  farmId     String
+  pondId     String
   notifyType String
-  title     String
-  message   String
-  severity  String     
-  expiresAt DateTime?
-  createdAt DateTime
+  title      String
+  message    String
+  severity   String
+  expiresAt  DateTime?
+  createdAt  DateTime
 }
 
 enum Severity {
@@ -522,13 +516,13 @@ enum SupportSeverity {
 }
 
 model Support {
-  id            Int      @id @default(autoincrement())
-  ticketno      String   @unique 
-  status        SupportStatus @default(OPEN)
-  userId        String    
+  id            Int             @id @default(autoincrement())
+  ticketno      String          @unique
+  status        SupportStatus   @default(OPEN)
+  userId        String
   farmId        String
-  pondId        String 
-  user          Users  @relation(fields: [userId], references: [id],onDelete: Cascade)
+  pondId        String
+  user          Users           @relation(fields: [userId], references: [id], onDelete: Cascade)
   deviceId      String?
   //device        Device?   @relation(fields: [deviceId], references: [deviceId])
   issue         String
@@ -536,9 +530,9 @@ model Support {
   screenshotUrl String?
   severity      SupportSeverity @default(LOW)
   resolvedAt    DateTime?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @default(now())
- 
-  farm          Farms     @relation(fields: [farmId], references: [id])
-  pond          Ponds     @relation(fields: [pondId], references: [id])
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @default(now())
+
+  farm Farms @relation(fields: [farmId], references: [id])
+  pond Ponds @relation(fields: [pondId], references: [id])
 }
