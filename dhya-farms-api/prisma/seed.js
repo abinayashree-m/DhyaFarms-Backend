@@ -34,7 +34,6 @@ async function main() {
   
   // Delete subscription related records
   await prisma.SubcriptionHistory.deleteMany();
-  await prisma.Subcription.deleteMany();
   await prisma.Purchases.deleteMany();
   
   // Delete farms before users
@@ -499,7 +498,58 @@ for (const farm of farms) {
   // ]);
 
   console.log('✅ Multi-tenant seed data inserted successfully.');
-}
+
+  // Create notifications for admin user
+const notifications = [
+  // Farm notifications
+  {
+    userId: admin.id,
+    type: 'alert',
+    farmId: farm2.id,
+    notifyType: 'farm_alert',
+    title: 'Weather Warning',
+    message: 'Heavy rain expected in next 24 hours',
+    severity: 'high',
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    createdAt: new Date()
+  },
+  {
+    userId: admin.id,
+    type: 'info', 
+    farmId: farm2.id,
+    notifyType: 'farm_info',
+    title: 'Farm Maintenance',
+    message: 'Monthly equipment maintenance due',
+    severity: 'low',
+    expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
+    createdAt: new Date()
+  },
+  // User notifications
+  {
+    userId: admin.id,
+    type: 'alert',
+    notifyType: 'user_alert',
+    title: 'Account Security',
+    message: 'Please update your password',
+    severity: 'high',
+    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+    createdAt: new Date()
+  },
+  {
+    userId: admin.id,
+    type: 'info',
+    notifyType: 'user_info', 
+    title: 'Welcome',
+    message: 'Welcome to Dhya Aqua! Complete your profile setup.',
+    severity: 'low',
+    expiresAt: new Date(Date.now() + 168 * 60 * 60 * 1000),
+    createdAt: new Date()
+  }
+];
+
+await prisma.Notification.createMany({
+  data: notifications
+});  }
 
 // Use top-level await for ES modules
 try {

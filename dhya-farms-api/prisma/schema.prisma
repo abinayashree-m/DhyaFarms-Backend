@@ -495,7 +495,7 @@ model Notification{
   title     String
   message   String
   severity  String     
-  expiresAt DateTime 
+  expiresAt DateTime?
   createdAt DateTime
 }
 
