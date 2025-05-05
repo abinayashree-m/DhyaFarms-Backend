@@ -39,6 +39,8 @@ const fastify = Fastify({
     await fastify.register(cors, {
       origin: [
         'http://localhost:5173',
+        'https://dhya.in',
+        'https://dhya.co.in',
         'https://dhya-farms-front-end.vercel.app',
         'http://192.168.0.102',
         'https://dhyafarms-backend.onrender.com'
