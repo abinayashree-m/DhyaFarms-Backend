@@ -151,6 +151,71 @@ async function deviceRoutes(fastify, options) {
     },
     handler: deleteDevice,
   });
+
+  fastify.get('/devices/:farmId', {
+  schema: {
+    description: 'Get all devices belonging to a farm using farmId',
+    tags: ['Device'],
+    params: {
+      type: 'object',
+      properties: {
+        farmId: { type: 'string', format: 'uuid' }
+      },
+      required: ['farmId']
+    },
+    response: {
+      200: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', format: 'uuid' },
+            deviceId: { type: 'string' },
+            type: { type: 'string' },
+            location: { type: 'string', nullable: true },
+            status: { type: 'string' },
+            firmwareVersion: { type: 'string', nullable: true },
+            lastSyncedAt: { type: 'string', format: 'date-time', nullable: true },
+            pondId: { type: 'string', format: 'uuid' },
+            userId: { type: 'string', format: 'uuid' },
+            createdAt: { type: 'string', format: 'date-time' },
+            updatedAt: { type: 'string', format: 'date-time' },
+            deletedAt: { type: 'string', format: 'date-time', nullable: true }
+          },
+          required: ['id', 'deviceId', 'type', 'status', 'pondId', 'userId', 'createdAt', 'updatedAt']
+        }
+      },
+      500: {
+        type: 'object',
+        properties: {
+          error: { type: 'string' }
+        }
+      }
+    }
+  }
+}, async (request, reply) => {
+  const { farmId } = request.params;
+
+  try {
+    const devices = await fastify.prisma.device.findMany({
+      where: {
+        pond: {
+          farmId: farmId
+        }
+      },
+      include: {
+        pond: true
+      }
+    });
+
+    const result = devices.map(({ pond, ...device }) => device);
+    return reply.send(result);
+  } catch (err) {
+    fastify.log.error('Error fetching devices by farmId:', err);
+    return reply.code(500).send({ error: 'Internal Server Error' });
+  }
+});
+
 }
 
 export default fp(deviceRoutes);
