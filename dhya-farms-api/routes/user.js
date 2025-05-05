@@ -1,5 +1,6 @@
 // routes/user.js
 import fp from 'fastify-plugin';
+import bcrypt from 'bcrypt';
 
 async function userRoutes(fastify, options) {
   console.log('✅ userRoutes plugin loaded');
@@ -108,18 +109,81 @@ async function userRoutes(fastify, options) {
     }
   });
 
-  
-  fastify.post('/user/change-phone', {
+  fastify.put('/user/change-phone', {
+    preHandler: [fastify.authenticate],
     schema: {
       tags: ['User'],
-      summary: 'Change user phone number using tenantId and old phone number',
+      summary: 'Change user phone number using authenticated user ID',
       body: {
         type: 'object',
-        required: ['tenantId', 'oldPhone', 'newPhone'],
+        required: ['newPhone'],
         properties: {
-          tenantId: { type: 'string' },
-          oldPhone: { type: 'string' },
           newPhone: { type: 'string' }
+        }
+      },
+      response: {
+        200: {
+          description: 'Phone number successfully changed',
+          type: 'object',
+          properties: {
+            message: { type: 'string' }
+          }
+        },
+        404: {
+          description: 'User not found',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        },
+        500: {
+          description: 'Internal server error',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { newPhone } = req.body;
+      const userId = req.user.id;
+  
+      try {
+        const user = await fastify.prisma.users.findUnique({
+          where: { id: userId }
+        });
+  
+        if (!user) {
+          return reply.status(404).send({ error: 'User not found' });
+        }
+  
+        await fastify.prisma.users.update({
+          where: { id: userId },
+          data: { phone: newPhone }
+        });
+  
+        return reply.send({ message: 'Successfully changed new phone number' });
+      } catch (err) {
+        req.log.error('🚨 Phone Change Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
+    }
+  });
+  
+  
+
+  fastify.put('/user/change-password', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['User'],
+      summary: 'Change user password using user ID from JWT and old password',
+      body: {
+        type: 'object',
+        required: ['oldPassword', 'newPassword'],
+        properties: {
+          oldPassword: { type: 'string' },
+          newPassword: { type: 'string' }
         }
       },
       response: {
@@ -128,68 +192,120 @@ async function userRoutes(fastify, options) {
           properties: {
             message: { type: 'string' }
           }
+        },
+        401: {
+          description: 'Unauthorized - password mismatch',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        },
+        404: {
+          description: 'User not found',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        },
+        500: {
+          description: 'Internal server error',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
         }
       }
     },
     handler: async (req, reply) => {
-      const { tenantId, oldPhone, newPhone } = req.body;
+      const { oldPassword, newPassword } = req.body;
+      const userId = req.user.id;
   
       try {
-        const user = await fastify.prisma.users.findFirst({
-          where: {
-            tenantId,
-            phone: oldPhone
-          }
+        const user = await fastify.prisma.users.findUnique({
+          where: { id: userId }
         });
   
         if (!user) {
-          return reply.status(404).send({
-            error: 'User with provided tenantId and old phone number not found'
-          });
+          return reply.status(404).send({ error: 'User not found' });
         }
   
+        const passwordMatch = await bcrypt.compare(oldPassword, user.password);
+        if (!passwordMatch) {
+          return reply.status(401).send({ error: 'Old password is incorrect' });
+        }
+  
+        const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+  
         await fastify.prisma.users.update({
-          where: { id: user.id },
-          data: { phone: newPhone }
+          where: { id: userId },
+          data: { password: hashedNewPassword }
         });
   
-        return reply.send({ message: 'Successfully changed new phone number' });
+        return reply.send({ message: 'Password changed successfully' });
       } catch (err) {
-        console.error('🚨 Phone Change Error:', err);
+        req.log.error('Password Change Error:', err);
         return reply.status(500).send({ error: 'Internal Server Error' });
       }
     }
   });
+      // Protect the route using JWT
 
+  fastify.get('/user/settings', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      description: 'Get the current authenticated user\'s settings',
+      tags: ['User'],
+      response: {
+        200: {
+          description: 'User settings successfully returned',
+          type: 'object',
+          properties: {
+            name: { type: 'string', nullable: true },
+            email: { type: 'string', format: 'email' },
+            tenantId: { type: 'string' }
+          }
+        },
+        404: {
+          description: 'User not found',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        },
+        500: {
+          description: 'Internal server error',
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        }
+      }
+    }
+  }, async (request, reply) => {
+  const userId = request.user.id;
+  // console.log('Decoded JWT user:', request.user); // Debug
 
-    // Protect the route using JWT
-// fastify.put('user/settings', {
-//   preHandler: [fastify.authenticate]
-// }, async (request, reply) => {
-//   const userId = request.user.id;
-//   console.log('Decoded JWT user:', request.user); // Debug
+  try {
+    const user = await fastify.prisma.users.findUnique({  // 👈 Note `users` here
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+        tenantId: true
+      }
+    });
 
-//   try {
-//     const user = await fastify.prisma.users.findUnique({  // 👈 Note `users` here
-//       where: { id: userId },
-//       select: {
-//         name: true,
-//         email: true,
-//         tenantId: true
-//       }
-//     });
+    if (!user) {
+      return reply.code(404).send({ error: 'User not found' });
+    }
 
-//     if (!user) {
-//       return reply.code(404).send({ error: 'User not found' });
-//     }
+    return user;
 
-//     return user;
-
-//   } catch (err) {
-//     fastify.log.error('Settings API error:', err);
-//     return reply.code(500).send({ error: 'Internal Server Error' });
-//   }
-// });
+  } catch (err) {
+    fastify.log.error('Settings API error:', err);
+    return reply.code(500).send({ error: 'Internal Server Error' });
+  }
+});
  
 fastify.put('/user/settings', {
   preHandler: [fastify.authenticate],
