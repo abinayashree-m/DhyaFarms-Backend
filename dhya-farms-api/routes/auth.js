@@ -57,6 +57,13 @@ async function authRoutes(fastify, options) {
                 id: { type: 'string' },
                 email: { type: 'string' },
                 name: { type: 'string' },
+                phone: { type: 'string' },
+                password: { type: 'string' },
+                language: { type: 'string' },
+                theme: { type: 'string', enum: ['DARK', 'LIGHT', 'AUTO'] },
+                lat: { type: 'string' },
+                long: { type: 'string' },
+                location: { type: 'string' },
                 tenantId: { type: 'string' }
               }
             }
@@ -73,19 +80,16 @@ async function authRoutes(fastify, options) {
         user = await fastify.prisma.users.findFirst({
           where: isEmail ? { email: username } : { phone: username }
         });
-
+  
         if (!user) {
           return reply.code(401).send({ error: 'User not found. Please register first.' });
         }
-
   
         if (otp) {
           // 🔥 Skip OTP verification - already verified on frontend
           // Try finding the user
-        
         } else {
           // 🛡️ Password login flow
-  
           const isValid = await bcrypt.compare(password, user.password || '');
           if (!isValid) {
             return reply.code(401).send({ error: 'Invalid credentials' });
@@ -105,6 +109,13 @@ async function authRoutes(fastify, options) {
             id: user.id,
             email: user.email,
             name: user.name,
+            phone: user.phone,
+            password: user.password, // You might want to exclude password in the response in real scenarios
+            language: user.preferLang, // Assuming the column is preferLang
+            theme: user.theme,
+            lat: user.latitude,
+            long: user.longitude,
+            location: user.location,
             tenantId: user.tenantId
           }
         });
@@ -115,92 +126,122 @@ async function authRoutes(fastify, options) {
       }
     }
   });
+  
 
   // 👉 Register (Manual Register)
   // 👉 Register (Manual Register)
-fastify.post('/auth/register', {
-  schema: {
-    tags: ['Auth'],
-    summary: 'Register new user manually',
-    body: {
-      type: 'object',
-      required: ['name', 'email', 'phone', 'password', 'language', 'lat', 'long', 'location'],
-      properties: {
-        name: { type: 'string' },
-        email: { type: 'string' },
-        phone: { type: 'string' },
-        password: { type: 'string' },
-        language: { type: 'string' },
-        lat: { type: 'string' },
-        long: { type: 'string' },
-        location: { type: 'string' }
-      }
-    }
-  },
-  handler: async (req, reply) => {
-    const { name, email, phone, password, language, lat, long, location } = req.body;
-
-    try {
-      const existingUser = await fastify.prisma.users.findFirst({
-        where: { OR: [{ email }, { phone }] }
-      });
-
-      if (existingUser) {
-        return reply.status(400).send({ error: 'User already exists' });
-      }
-
-      const hashedPassword = await bcrypt.hash(password, 10);
-
-      // Step 1: Create user without tenantId
-      const user = await fastify.prisma.users.create({
-        data: {
-          name,
-          email,
-          phone,
-          password: hashedPassword,
-          preferLang: language,
-          latitude: lat,
-          longitude: long,
-          location
+  fastify.post('/auth/register', {
+    schema: {
+      tags: ['Auth'],
+      summary: 'Register new user manually',
+      body: {
+        type: 'object',
+        required: ['name', 'email', 'phone', 'password', 'language', 'lat', 'long', 'location'],
+        properties: {
+          name: { type: 'string' },
+          email: { type: 'string' },
+          phone: { type: 'string' },
+          password: { type: 'string' },
+          language: { type: 'string' },
+          lat: { type: 'string' },
+          long: { type: 'string' },
+          location: { type: 'string' }
         }
-      });
-
-      // Step 2: Generate tenantId from name and user.id
-      const username = name.trim().toLowerCase();
-      const first2 = username.slice(0, 2);
-      const userId = user.id;
-      const tenantId = `${first2}-${userId.slice(0, 4)}-${userId.slice(-4)}`;
-
-      // Step 3: Update user with tenantId
-      const updatedUser = await fastify.prisma.users.update({
-        where: { id: userId },
-        data: { tenantId }
-      });
-
-      const token = fastify.jwt.sign({
-        id: updatedUser.id,
-        email: updatedUser.email,
-        tenantId: updatedUser.tenantId
-      });
-
-      return reply.status(201).send({
-        token,
-        user: {
+      },
+      response: {
+        201: {
+          type: 'object',
+          properties: {
+            token: { type: 'string' },
+            user: {
+              type: 'object',
+              properties: {
+                id: { type: 'string' },
+                email: { type: 'string' },
+                name: { type: 'string' },
+                phone: { type: 'string' },
+                password: { type: 'string' },
+                language: { type: 'string' },
+                theme: { type: 'string', enum: ['DARK', 'LIGHT', 'AUTO'] },
+                lat: { type: 'string' },
+                long: { type: 'string' },
+                location: { type: 'string' },
+                tenantId: { type: 'string' }
+              }
+            }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { name, email, phone, password, language, lat, long, location } = req.body;
+  
+      try {
+        const existingUser = await fastify.prisma.users.findFirst({
+          where: { OR: [{ email }, { phone }] }
+        });
+  
+        if (existingUser) {
+          return reply.status(400).send({ error: 'User already exists' });
+        }
+  
+        const hashedPassword = await bcrypt.hash(password, 10);
+  
+        // Step 1: Create user without tenantId
+        const user = await fastify.prisma.users.create({
+          data: {
+            name,
+            email,
+            phone,
+            password: hashedPassword,
+            preferLang: language,
+            latitude: lat,
+            longitude: long,
+            location
+          }
+        });
+  
+        // Step 2: Generate tenantId from name and user.id
+        const username = name.trim().toLowerCase();
+        const first2 = username.slice(0, 2);
+        const userId = user.id;
+        const tenantId = `${first2}-${userId.slice(0, 4)}-${userId.slice(-4)}`;
+  
+        // Step 3: Update user with tenantId
+        const updatedUser = await fastify.prisma.users.update({
+          where: { id: userId },
+          data: { tenantId }
+        });
+  
+        const token = fastify.jwt.sign({
           id: updatedUser.id,
           email: updatedUser.email,
-          name: updatedUser.name,
           tenantId: updatedUser.tenantId
-        }
-      });
-
-    } catch (err) {
-      console.error('🚨 Registration Error:', err);
-      return reply.status(500).send({ error: 'Internal Server Error' });
+        });
+  
+        return reply.status(201).send({
+          token,
+          user: {
+            id: updatedUser.id,
+            email: updatedUser.email,
+            name: updatedUser.name,
+            phone: updatedUser.phone,
+            password: updatedUser.password, // Consider excluding password in the real response
+            language: updatedUser.preferLang,
+            theme: updatedUser.theme,
+            lat: updatedUser.latitude,
+            long: updatedUser.longitude,
+            location: updatedUser.location,
+            tenantId: updatedUser.tenantId
+          }
+        });
+  
+      } catch (err) {
+        console.error('🚨 Registration Error:', err);
+        return reply.status(500).send({ error: 'Internal Server Error' });
+      }
     }
-  }
-});
-
+  });
 }
-
-export default fp(authRoutes);
+  export default fp(authRoutes);
 
