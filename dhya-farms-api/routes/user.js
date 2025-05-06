@@ -311,8 +311,8 @@ async function userRoutes(fastify, options) {
 fastify.put('/user/settings', {
   preHandler: [fastify.authenticate],
   schema: {
-      tags: ['User'],
-      summary: 'user settings',
+    tags: ['User'],
+    summary: 'Update user settings',
     body: {
       type: 'object',
       required: ['name', 'email', 'tenantId'],
@@ -322,10 +322,11 @@ fastify.put('/user/settings', {
         phone: { type: 'string' },
         password: { type: 'string' },
         language: { type: 'string' },
+        theme: { type: 'string', enum: ['DARK', 'LIGHT', 'AUTO'] },
         lat: { type: 'string' },
         long: { type: 'string' },
-        location: { type: 'string' }
-
+        location: { type: 'string' },
+        tenantId: { type: 'string' }
       }
     }
   }
@@ -337,6 +338,7 @@ fastify.put('/user/settings', {
     phone,
     password,
     language,
+    theme,
     lat,
     long,
     location,
@@ -344,14 +346,17 @@ fastify.put('/user/settings', {
   } = request.body;
 
   try {
+    const hashedPassword = password ? await bcrypt.hash(password, 10) : undefined;
+
     const updatedUser = await fastify.prisma.users.update({
       where: { id: userId },
       data: {
         name,
         email,
         phone,
-        password,     // Optionally hash before saving
+        ...(hashedPassword && { password: hashedPassword }), // 👈 update only if password exists
         preferLang: language,
+        theme,
         latitude: lat,
         longitude: long,
         location,
@@ -364,6 +369,7 @@ fastify.put('/user/settings', {
         email: true,
         phone: true,
         preferLang: true,
+        theme: true,
         latitude: true,
         longitude: true,
         location: true,
@@ -375,11 +381,10 @@ fastify.put('/user/settings', {
 
   } catch (err) {
     fastify.log.error('Update settings error:', err);
-    return reply.code(500).send({ error: 'Failed to update user settings' });
+    return reply.code(500).send({ error: 'Failed to update user settings', details: err.message });
   }
 });
 
-  
   fastify.put('/user/settings/:tenantId', {
     schema: {
       tags: ['User'],

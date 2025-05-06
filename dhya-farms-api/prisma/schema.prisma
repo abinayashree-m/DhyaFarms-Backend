@@ -18,7 +18,8 @@ model Users {
   isAdmin    Boolean  @default(false)
   apiKey     String?  @unique // 👈 optional for now
   status     String? 
-  preferLang String
+  preferLang String?  @default("en")  
+  theme      Theme?   @default(AUTO)
   lastLogin  DateTime?
   latitude   String
   longitude  String
@@ -32,6 +33,12 @@ model Users {
   roles      UserRoles[]
   supports   Support[]
   Notifications Notification[]
+}
+
+enum Theme {
+  DARK
+  LIGHT
+  AUTO
 }
 
 model Otp{
@@ -542,3 +549,4 @@ model Support {
   farm          Farms     @relation(fields: [farmId], references: [id])
   pond          Ponds     @relation(fields: [pondId], references: [id])
 }
+
