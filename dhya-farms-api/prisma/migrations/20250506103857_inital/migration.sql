@@ -503,8 +503,8 @@ CREATE TABLE "Notification" (
     "id" SERIAL NOT NULL,
     "userId" TEXT NOT NULL,
     "type" TEXT NOT NULL,
-    "farmId" TEXT NOT NULL,
-    "pondId" TEXT NOT NULL,
+    "farmId" TEXT,
+    "pondId" TEXT,
     "notifyType" TEXT NOT NULL,
     "title" TEXT NOT NULL,
     "message" TEXT NOT NULL,
@@ -620,7 +620,13 @@ ALTER TABLE "LastSeen" ADD CONSTRAINT "LastSeen_deviceId_fkey" FOREIGN KEY ("dev
 ALTER TABLE "Hub" ADD CONSTRAINT "Hub_farmId_fkey" FOREIGN KEY ("farmId") REFERENCES "Farms"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Notification" ADD CONSTRAINT "Notification_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Notification" ADD CONSTRAINT "Notification_farmId_fkey" FOREIGN KEY ("farmId") REFERENCES "Farms"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "Notification" ADD CONSTRAINT "Notification_pondId_fkey" FOREIGN KEY ("pondId") REFERENCES "Ponds"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Support" ADD CONSTRAINT "Support_userId_fkey" FOREIGN KEY ("userId") REFERENCES "Users"("id") ON DELETE CASCADE ON UPDATE CASCADE;

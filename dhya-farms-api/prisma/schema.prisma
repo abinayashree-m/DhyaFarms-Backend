@@ -32,7 +32,7 @@ model Users {
   address    Address[]
   roles      UserRoles[]
   supports   Support[]
-  Notifications Notification[]
+  notifications Notification[]
 }
 
 enum Theme {
@@ -92,6 +92,7 @@ model Farms {
   Hub       Hub[]
   supports  Support[]
   address   Address[]
+  notifications Notification[]
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now())
   deletedAt DateTime?  
@@ -158,6 +159,7 @@ model Ponds {
   farm          Farms     @relation(fields: [farmId], references: [id])
   devices       Device[]
   supports      Support[]
+  notifications Notification[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now())
   deletedAt     DateTime?
@@ -493,11 +495,13 @@ model SubcriptionHistory{
 
 model Notification{
   id        Int  @id @default(autoincrement())
-  user        Users      @relation(fields: [userId], references: [id])
+  user      Users   @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId    String
   type      String
-  farmId    String
-  pondId    String
+  farm      Farms? @relation(fields: [farmId], references: [id])
+  farmId    String?
+  pond      Ponds? @relation(fields: [pondId], references: [id])
+  pondId    String?
   notifyType String
   title     String
   message   String

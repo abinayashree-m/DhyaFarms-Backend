@@ -308,14 +308,13 @@ async function userRoutes(fastify, options) {
   }
 });
  
-fastify.put('/user/settings', {
+fastify.patch('/user/settings', {
   preHandler: [fastify.authenticate],
   schema: {
     tags: ['User'],
     summary: 'Update user settings',
     body: {
       type: 'object',
-      required: ['name', 'email', 'tenantId'],
       properties: {
         name: { type: 'string' },
         email: { type: 'string' },
