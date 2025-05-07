@@ -366,7 +366,6 @@ fastify.patch('/user/settings', {
   } = request.body;
 
   try {
-    const hashedPassword = password ? await bcrypt.hash(password, 10) : undefined;
 
     const updatedUser = await fastify.prisma.users.update({
       where: { id: userId },
@@ -374,14 +373,13 @@ fastify.patch('/user/settings', {
         name,
         email,
         phone,
-        ...(hashedPassword && { password: hashedPassword }),
         preferLang,
         theme,
+        emailNotify,
         latitude: lat,
         longitude: long,
         location,
         tenantId,
-        ...(typeof emailNotify === 'boolean' && { emailNotify }),
         updatedAt: new Date()
       },
       select: {
