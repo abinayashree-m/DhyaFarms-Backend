@@ -115,7 +115,7 @@ async function supportRoutes(fastify, options) {
           const to = [];
           to.push(process.env.ADMIN_MAIL);
           //to.push('abisri2211@gmail.com');
-          if(user.email){
+          if(user.email && user.emailNotify ){
             to.push(user.email)
           }
 

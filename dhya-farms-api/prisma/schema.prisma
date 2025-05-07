@@ -20,6 +20,7 @@ model Users {
   status     String? 
   preferLang String?  @default("en")  
   theme      Theme?   @default(AUTO)
+  emailNotify Boolean  @default(true)
   lastLogin  DateTime?
   latitude   String
   longitude  String

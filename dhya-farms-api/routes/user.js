@@ -317,15 +317,35 @@ fastify.patch('/user/settings', {
       type: 'object',
       properties: {
         name: { type: 'string' },
-        email: { type: 'string' },
+        email: { type: 'string', format: 'email' },
         phone: { type: 'string' },
         password: { type: 'string' },
-        language: { type: 'string' },
+        preferLang: { type: 'string' },
         theme: { type: 'string', enum: ['DARK', 'LIGHT', 'AUTO'] },
         lat: { type: 'string' },
         long: { type: 'string' },
         location: { type: 'string' },
-        tenantId: { type: 'string' }
+        tenantId: { type: 'string' },
+        emailNotify: { type: 'boolean' } // 👈 New field
+      }
+    },
+    response: {
+      200: {
+        description: 'User settings updated',
+        type: 'object',
+        properties: {
+          id: { type: 'string' },
+          name: { type: 'string', nullable: true },
+          email: { type: 'string', format: 'email' },
+          phone: { type: 'string', nullable: true },
+          preferLang: { type: 'string', nullable: true },
+          theme: { type: 'string', enum: ['DARK', 'LIGHT', 'AUTO'], nullable: true },
+          latitude: { type: 'string', nullable: true },
+          longitude: { type: 'string', nullable: true },
+          location: { type: 'string', nullable: true },
+          tenantId: { type: 'string' },
+          emailNotify: { type: 'boolean' }
+        }
       }
     }
   }
@@ -336,12 +356,13 @@ fastify.patch('/user/settings', {
     email,
     phone,
     password,
-    language,
+    preferLang,
     theme,
     lat,
     long,
     location,
-    tenantId
+    tenantId,
+    emailNotify
   } = request.body;
 
   try {
@@ -353,13 +374,14 @@ fastify.patch('/user/settings', {
         name,
         email,
         phone,
-        ...(hashedPassword && { password: hashedPassword }), // 👈 update only if password exists
-        preferLang: language,
+        ...(hashedPassword && { password: hashedPassword }),
+        preferLang,
         theme,
         latitude: lat,
         longitude: long,
         location,
         tenantId,
+        ...(typeof emailNotify === 'boolean' && { emailNotify }),
         updatedAt: new Date()
       },
       select: {
@@ -372,10 +394,10 @@ fastify.patch('/user/settings', {
         latitude: true,
         longitude: true,
         location: true,
-        tenantId: true
+        tenantId: true,
+        emailNotify: true
       }
     });
-
     return reply.send(updatedUser);
 
   } catch (err) {
