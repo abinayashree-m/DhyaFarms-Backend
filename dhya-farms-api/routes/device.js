@@ -18,6 +18,43 @@ async function deviceRoutes(fastify, options) {
     handler: getDevicesWithLastSeen,
   });
 
+
+  fastify.get('/devices/user/:userid', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['Device'],
+      summary: 'Get devices for a specific user',
+      params: {
+        type: 'object',
+        properties: {
+          userid: { type: 'string' },
+        },
+      },
+    },
+    handler: async (request, reply) => {
+      const { userid } = request.params;
+      const devices = await prisma.device.findMany({
+        where: {
+          userId: userid,
+        },
+      });
+      return devices;
+    },
+  }, async (request, reply) => {
+    const { userid } = request.params;
+    try {
+      const devices = await fastify.prisma.device.findMany({
+        where: {
+          userId: userid,
+        },
+      });
+      return reply.send(devices);
+    } catch (err) {
+      fastify.log.error('Error fetching devices for user:', err);
+      return reply.code(500).send({ error: 'Internal Server Error' });
+    }
+  });
+
   // ✅ GET available (unassigned) devices for the logged-in user
   fastify.get('/devices/available', {
     preHandler: [fastify.authenticate],
@@ -152,7 +189,7 @@ async function deviceRoutes(fastify, options) {
     handler: deleteDevice,
   });
 
-  fastify.get('/devices/:farmId', {
+  fastify.get('/devices/farm/:farmId', {
   schema: {
     description: 'Get all devices belonging to a farm using farmId',
     tags: ['Device'],
