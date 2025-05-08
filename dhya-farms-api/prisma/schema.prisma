@@ -8,30 +8,31 @@ datasource db {
 }
 
 model Users {
-  id            String         @id @default(uuid())
-  name          String
-  email         String?        @unique
-  phone         String?        @unique
-  password      String
-  tenantId      String?
-  isActive      Boolean        @default(true)
-  isAdmin       Boolean        @default(false)
-  apiKey        String?        @unique // 👈 optional for now
-  status        String?
-  preferLang    String?        @default("en")
-  theme         Theme?         @default(AUTO)
-  lastLogin     DateTime?
-  latitude      String
-  longitude     String
-  location      String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @default(now())
-  deletedAt     DateTime?
-  ownedFarms    Farms[]
-  devices       Device[]
-  address       Address[]
-  roles         UserRoles[]
-  supports      Support[]
+  id         String   @id @default(uuid())
+  name       String
+  email      String?   @unique
+  phone      String?  @unique
+  password   String
+  tenantId   String?
+  isActive   Boolean  @default(true)
+  isAdmin    Boolean  @default(false)
+  apiKey     String?  @unique // 👈 optional for now
+  status     String? 
+  preferLang String?  @default("en")  
+  theme      Theme?   @default(AUTO)
+  emailNotify Boolean  @default(true)
+  lastLogin  DateTime?
+  latitude   String
+  longitude  String
+  location   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now())
+  deletedAt  DateTime?
+  ownedFarms Farms[]
+  devices    Device[]
+  address    Address[]
+  roles      UserRoles[]
+  supports   Support[]
   notifications Notification[]
 }
 
