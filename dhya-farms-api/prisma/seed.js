@@ -154,7 +154,8 @@ async function main() {
         type: 'weather',
         status: 'active',
         location: 'Farm Center',
-        farmId: farm.id  // Associate directly with farm instead of pond
+        farmId: farm.id,  // Associate directly with farm instead of pond
+        userId: farm.ownerId, // Associate with the farm owner
       }
     });
 
@@ -288,6 +289,12 @@ async function main() {
   for (const pond of createdPonds) {
     // Create 1-2 devices per pond
     const deviceCount = Math.floor(Math.random() * 2) + 1;
+
+      // Get the farm owner's ID for this pond
+    const farm = await prisma.Farms.findUnique({
+      where: { id: pond.farmId },
+      select: { ownerId: true }
+    });
     
     for (let i = 1; i <= deviceCount; i++) {
       // Create a unique device ID using pond ID which is guaranteed to be unique
@@ -310,7 +317,9 @@ async function main() {
           type: 'aqis',
           status: 'active',
           location: 'Underwater',
-          pondId: pond.id
+          pondId: pond.id,
+          farmId: pond.farmId,  // Assign to farm
+          userId: farm.ownerId, // Assign to farm owner
         }
       });
 
