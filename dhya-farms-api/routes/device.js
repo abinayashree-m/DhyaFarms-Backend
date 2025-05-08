@@ -40,19 +40,6 @@ async function deviceRoutes(fastify, options) {
       });
       return devices;
     },
-  }, async (request, reply) => {
-    const { userid } = request.params;
-    try {
-      const devices = await fastify.prisma.device.findMany({
-        where: {
-          userId: userid,
-        },
-      });
-      return reply.send(devices);
-    } catch (err) {
-      fastify.log.error('Error fetching devices for user:', err);
-      return reply.code(500).send({ error: 'Internal Server Error' });
-    }
   });
 
   // ✅ GET available (unassigned) devices for the logged-in user
