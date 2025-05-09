@@ -72,6 +72,13 @@ async function main() {
     },
   });
 
+   const roleuser= await prisma.UserRoles.create({
+    data: {
+      role: 'user',
+      userId: dharsan.id,
+    },
+  });
+
 
   const hashedPassword = await bcrypt.hash('admin@123', 10);
 
@@ -86,6 +93,12 @@ async function main() {
     },
   });
 
+  const userRole = await prisma.UserRoles.create({
+    data: {
+      role: 'admin',
+      userId: admin.id,
+    },
+  });
 
   // Step 2: Create farms with correct ownerId
   const farm1 = await prisma.Farms.create({
