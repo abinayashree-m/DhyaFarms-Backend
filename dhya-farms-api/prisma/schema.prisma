@@ -22,8 +22,8 @@ model Users {
   theme      Theme?   @default(AUTO)
   emailNotify Boolean  @default(true)
   lastLogin  DateTime?
-  latitude   String
-  longitude  String
+  latitude   String?
+  longitude  String?
   location   String?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now())
