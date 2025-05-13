@@ -99,6 +99,44 @@ async function main() {
       userId: admin.id,
     },
   });
+  
+  // Create support user
+  const supportUser = await prisma.Users.create({
+    data: {
+      name: 'Support Team',
+      email: 'support@dhya.in',
+      password: hashedPassword,
+      preferLang: 'en',
+      latitude: '0',
+      longitude: '0',
+    },
+  });
+
+  const supportRole = await prisma.UserRoles.create({
+    data: {
+      role: 'support',
+      userId: supportUser.id,
+    },
+  });
+  
+  // Create farmer-admin user
+  const farmerAdmin = await prisma.Users.create({
+    data: {
+      name: 'Farmer Admin',
+      email: 'farmeradmin@dhya.in',
+      password: hashedPassword,
+      preferLang: 'en',
+      latitude: '0',
+      longitude: '0',
+    },
+  });
+
+  const farmerAdminRole = await prisma.UserRoles.create({
+    data: {
+      role: 'farmer-admin',
+      userId: farmerAdmin.id,
+    },
+  });
 
   // Step 2: Create farms with correct ownerId
   const farm1 = await prisma.Farms.create({
@@ -139,12 +177,23 @@ async function main() {
     where: { id: admin.id },
     data: { tenantId: farm2.id },
   });
+  
+  // Update tenantId for new users
+  await prisma.Users.update({
+    where: { id: supportUser.id },
+    data: { tenantId: farm1.id },
+  });
+
+  await prisma.Users.update({
+    where: { id: farmerAdmin.id },
+    data: { tenantId: farm2.id },
+  });
 
 
   // Step 4: Create ponds
   
   const farms = await prisma.Farms.findMany({
-    select: { id: true, name: true }
+    select: { id: true, name: true, ownerId: true }
   });
   
   if (farms.length === 0) {
@@ -285,294 +334,4 @@ async function main() {
       farmPondCounters[farm.id]++;
     }
   }
-  
-  // Create all ponds in database
-  const createdPonds = await Promise.all(
-    pondsToCreate.map(pondData => 
-      prisma.Ponds.create({ data: pondData })
-    )
-  );
-  
-  console.log(`✅ Created ${createdPonds.length} ponds across ${farms.length} farms`);
-
-  // Step 5: Add devices + sensor data
-  // Maintain a set of already used device IDs to prevent duplicates
-  const usedDeviceIds = new Set();
-
-  for (const pond of createdPonds) {
-    // Create 1-2 devices per pond
-    const deviceCount = Math.floor(Math.random() * 2) + 1;
-
-      // Get the farm owner's ID for this pond
-    const farm = await prisma.Farms.findUnique({
-      where: { id: pond.farmId },
-      select: { ownerId: true }
-    });
-    
-    for (let i = 1; i <= deviceCount; i++) {
-      // Create a unique device ID using pond ID which is guaranteed to be unique
-      const deviceId = `device-${pond.id.substring(0, 6)}-${i}`;
-      
-      // Check if this device ID is already used
-      if (usedDeviceIds.has(deviceId)) {
-        console.log(`⚠️ Skipping duplicate device ID: ${deviceId}`);
-        continue;
-      }
-      
-      // Add to used device IDs set
-      usedDeviceIds.add(deviceId);
-      
-      console.log(deviceId);
-      // Create the device
-      const device = await prisma.Device.create({
-        data: {
-          deviceId: deviceId,
-          type: 'aqis',
-          status: 'active',
-          location: 'Underwater',
-          pondId: pond.id,
-          farmId: pond.farmId,  // Assign to farm
-          userId: farm.ownerId, // Assign to farm owner
-        }
-      });
-
-      // Create DeviceAlert instead of supportTicket
-      await prisma.DeviceAlert.create({
-        data: {
-          deviceId: device.deviceId,
-          message: 'Sensor needs calibration',
-        },
-      });
-      
-      // Create some sample AQIS logs
-      const logsCount = 24; // 24 hours worth of data
-      const now = new Date();
-      
-      for (let j = 0; j < logsCount; j++) {
-        const logTime = new Date(now);
-        logTime.setHours(now.getHours() - j);
-        
-        const asqilog = await prisma.AQISLogs.create({
-          data: {
-            deviceId: device.deviceId,
-            timestamp: logTime,
-            pondId: pond.id,
-            farmId: pond.farmId,
-            do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)),
-            temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)),
-            ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)),
-            ammonia: parseFloat((Math.random() * 0.5).toFixed(2)),
-            nitrite: parseFloat((Math.random() * 0.5).toFixed(2)),
-            nitrate: parseFloat((Math.random() * 5).toFixed(2)),
-            salinity: parseFloat((Math.random() * 0.5).toFixed(2)),
-            turbidity: parseFloat((Math.random() * 10).toFixed(2)),
-            tds: parseFloat((Math.random() * 100).toFixed(2)),
-            orp: parseFloat((Math.random() * 100).toFixed(2)),
-            chlorine: parseFloat((Math.random() * 0.1).toFixed(2)),
-            water_level: parseFloat((Math.random() * 100).toFixed(2)),
-            battery_level: Math.floor(Math.random() * 100),
-            signal_strength: Math.floor(Math.random() * 100),
-            location_coordinates: { lat: 0, lng: 0 },
-            isLive: j === 0 // Only the most recent reading is live
-          }
-        });
-        
-        await prisma.ponds.update({
-          where:{
-            id: asqilog.pondId
-          },
-          data:{
-            do_mg_l: asqilog.do_mg_l,
-            temp_c: asqilog.temp_c, // Fixed: was copying do_mg_l to all fields
-            ph: asqilog.ph,
-            ammonia: asqilog.ammonia,
-            nitrite: asqilog.nitrite,
-            nitrate: asqilog.nitrate,
-            salinity: asqilog.salinity,
-            turbidity: asqilog.turbidity,
-            tds: asqilog.tds,
-            orp: asqilog.orp,
-            chlorine: asqilog.chlorine,
-            water_level: asqilog.water_level,
-          }
-        });
-      }
-      
-      console.log(`✅ Created device ${deviceId} with ${logsCount} logs for pond ${pond.name}`);
-    }
-  }
-
-  // Create manual logs for each pond
-  for (const pond of createdPonds) {
-    // Create 5 manual logs per pond
-    for (let i = 0; i < 5; i++) {
-      const logTime = new Date();
-      logTime.setHours(logTime.getHours() - (i * 24)); // One log per day for the last 5 days
-
-      const manual = await prisma.ManualLogs.create({
-        data: {
-          pondId: pond.id,
-          farmId: pond.farmId,
-          userId: admin.id, // Using admin user for manual logs
-          do_mg_l: parseFloat((Math.random() * 4 + 4).toFixed(2)), // 4-8 mg/L
-          temp_c: parseFloat((Math.random() * 5 + 25).toFixed(2)), // 25-30°C
-          ph: parseFloat((Math.random() * 1.5 + 6.5).toFixed(2)), // 6.5-8.0
-          ammonia: parseFloat((Math.random() * 0.5).toFixed(2)), // 0-0.5 mg/L
-          nitrite: parseFloat((Math.random() * 0.5).toFixed(2)), // 0-0.5 mg/L
-          nitrate: parseFloat((Math.random() * 5).toFixed(2)), // 0-5 mg/L
-          salinity: parseFloat((Math.random() * 0.5).toFixed(2)), // 0-0.5 ppt
-          turbidity: parseFloat((Math.random() * 10).toFixed(2)), // 0-10 NTU
-          tds: parseFloat((Math.random() * 100).toFixed(2)), // 0-100 mg/L
-          orp: parseFloat((Math.random() * 100).toFixed(2)), // 0-100 mV
-          chlorine: parseFloat((Math.random() * 0.1).toFixed(2)), // 0-0.1 mg/L
-          water_level: parseFloat((Math.random() * 100).toFixed(2)), // 0-100%
-          createdAt: logTime
-        }
-      });
-
-      await prisma.ponds.update({
-        where:{
-          id: manual.pondId
-        },
-        data:{
-          do_mg_l: manual.do_mg_l,
-          temp_c: manual.temp_c, // Fixed: was copying do_mg_l to all fields 
-          ph: manual.ph,
-          ammonia: manual.ammonia,
-          nitrite: manual.nitrite,
-          nitrate: manual.nitrate,
-          salinity: manual.salinity,
-          turbidity: manual.turbidity,
-          tds: manual.tds,
-          orp: manual.orp,
-          chlorine: manual.chlorine,
-          water_level: manual.water_level,
-        }
-      });
-    }
-    console.log(`✅ Created 5 manual logs for pond ${pond.name}`);
-  }
-
-  console.log('✅ Multi-tenant seed data inserted successfully.');
-// Get a random pond for each farm
-// Get a random pond for each farm
-const farm1Ponds = createdPonds.filter(pond => pond.farmId === farm1.id);
-const farm2Ponds = createdPonds.filter(pond => pond.farmId === farm2.id);
-
-const randomPond1 = farm1Ponds.length > 0 ? farm1Ponds[Math.floor(Math.random() * farm1Ponds.length)] : null;
-const randomPond2 = farm2Ponds.length > 0 ? farm2Ponds[Math.floor(Math.random() * farm2Ponds.length)] : null;
-
-// Create notifications according to the schema requirements
-const notifications = [
-  // User-only notifications (userId is required, farmId and pondId are optional)
-  {
-    userId: admin.id,
-    type: 'alert',
-    farmId: null,
-    pondId: null,
-    notifyType: 'user_alert',
-    title: 'Account Security',
-    message: 'Please update your password',
-    severity: 'high',
-    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48 hours from now
-    createdAt: new Date()
-  },
-  {
-    userId: admin.id,
-    type: 'info',
-    farmId: null,
-    pondId: null,
-    notifyType: 'user_info',
-    title: 'Welcome',
-    message: 'Welcome to Dhya Aqua! Complete your profile setup.',
-    severity: 'low',
-    expiresAt: new Date(Date.now() + 168 * 60 * 60 * 1000), // 7 days from now
-    createdAt: new Date()
-  },
-
-  // Farm-related notifications (userId is still required)
-  {
-    userId: admin.id, // Must include userId
-    type: 'alert',
-    farmId: farm2.id,
-    pondId: null,
-    notifyType: 'farm_alert',
-    title: 'Weather Warning',
-    message: 'Heavy rain expected in next 24 hours',
-    severity: 'high',
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours from now
-    createdAt: new Date()
-  },
-  {
-    userId: admin.id, // Must include userId
-    type: 'info',
-    farmId: farm2.id,
-    pondId: null,
-    notifyType: 'farm_info',
-    title: 'Farm Maintenance',
-    message: 'Monthly equipment maintenance due',
-    severity: 'low',
-    expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000), // 3 days from now
-    createdAt: new Date()
-  },
-
-  // Pond-related notifications (userId is still required)
-  ...(randomPond2 ? [
-    {
-      userId: admin.id, // Must include userId
-      type: 'alert',
-      farmId: farm2.id, // Added farmId for context
-      pondId: randomPond2.id,
-      notifyType: 'pond_alert',
-      title: 'Water Quality Issue',
-      message: 'Ammonia levels are high in Pond B.',
-      severity: 'medium',
-      expiresAt: new Date(Date.now() + 36 * 60 * 60 * 1000), // 36 hours from now
-      createdAt: new Date()
-    }
-  ] : []),
-  
-  // Add notifications for dharsan user as well
-  {
-    userId: dharsan.id,
-    type: 'info',
-    farmId: farm1.id,
-    pondId: randomPond1 ? randomPond1.id : null,
-    notifyType: 'farm_info',
-    title: 'Feed Schedule Update',
-    message: 'Feed schedule has been updated for all ponds',
-    severity: 'low',
-    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
-    createdAt: new Date()
-  }
-];
-
-// Insert notifications into the database
-for (const notification of notifications) {
-  try {
-    await prisma.Notification.create({
-      data: notification
-    });
-    console.log(`✅ Created notification: ${notification.title}`);
-  } catch (error) {
-    console.error(`❌ Failed to create notification: ${error.message}`);
-    if (error.message.includes('Unknown')) {
-      const notificationModel = await prisma.$queryRaw`
-        SELECT column_name FROM information_schema.columns 
-        WHERE table_name = 'Notification'
-      `;
-      console.log('Available Notification fields:', notificationModel);
-    }
-  }
-}}
-
-// Use top-level await for ES modules
-try {
-  await main();
-  console.log('✅ Seed completed successfully');
-} catch (e) {
-  console.error('❌ Error seeding data:', e instanceof Error ? e.message : String(e));
-  process.exit(1);
-} finally {
-  await prisma.$disconnect();
 }
