@@ -42,6 +42,14 @@ enum Theme {
   AUTO
 }
 
+enum DeviceState {
+  INSTOCK
+  SOLD
+  ACTIVATED
+  DEACTIVATED
+  DEFECTIVE
+}
+
 model Otp {
   id        Int      @id @default(autoincrement())
   phone     String
@@ -164,12 +172,14 @@ model Ponds {
   deletedAt     DateTime?
 }
 
+
 model Device {
   id              String           @id @default(uuid())
   deviceId        String           @unique
   type            String // "aqis" | "weather" | "drone"
   location        String?
   status          String           @default("active")
+  state           DeviceState      @default(INSTOCK)
   firmwareVersion String?
   lastSyncedAt    DateTime?
   pondId          String?
