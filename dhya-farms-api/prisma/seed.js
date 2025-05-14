@@ -607,7 +607,76 @@ for (const notification of notifications) {
       console.log('Available Notification fields:', notificationModel);
     }
   }
-}}
+}
+
+const issueDescriptions = [
+  'AQIS device showing wrong temperature values.',
+  'Unable to view historical data in the dashboard.',
+  'Sensor calibration assistance required.',
+  'Weather station data seems delayed.',
+  'App crashes when opening farm settings.',
+  'How do I reset the device manually?',
+  'Notification alerts not appearing on dashboard.',
+  'Pond data not syncing correctly.',
+  'Need help with user roles.',
+  'Battery level readings seem incorrect.',
+];
+
+const severityLevels = ['LOW', 'MEDIUM', 'HIGH'];
+
+const users = await prisma.Users.findMany({ select: { id: true } });
+const farmsAll = await prisma.Farms.findMany({ select: { id: true } });
+const pondsAll = await prisma.Ponds.findMany({ select: { id: true } });
+const devicesAll = await prisma.Device.findMany({ select: { deviceId: true } });
+
+function getRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+for (let i = 0; i < issueDescriptions.length; i++) {
+  const userId = getRandom(users).id;
+  const farmId = getRandom(farmsAll).id;
+  const pondId = getRandom(pondsAll).id;
+  const deviceId = devicesAll.length > 0 ? getRandom(devicesAll).deviceId : null;
+
+  const currentDate = new Date();
+  const year = currentDate.getFullYear();
+  const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+  const day = String(currentDate.getDate()).padStart(2, '0');
+  const hour = String(currentDate.getHours()).padStart(2, '0');
+  const minute = String(currentDate.getMinutes()).padStart(2, '0').slice(0, 2);
+  const datePrefix = `${year}${month}${day}${hour}${minute}`;
+
+  const lastTicket = await prisma.support.findFirst({
+    where: { ticketno: { startsWith: datePrefix } },
+    orderBy: { ticketno: 'desc' },
+  });
+
+  const nextTicketNumber = lastTicket
+    ? (parseInt(lastTicket.ticketno.slice(-4)) + 1).toString().padStart(4, '0')
+    : '0001';
+
+  const ticketno = `${datePrefix}${nextTicketNumber}`;
+
+  await prisma.support.create({
+    data: {
+      ticketno,
+      userId,
+      farmId,
+      pondId,
+      deviceId,
+      issue: issueDescriptions[i],
+      severity: getRandom(severityLevels),
+      status: 'OPEN',
+    },
+  });
+
+  console.log(`✅ Created support ticket: ${ticketno}`);
+}
+
+
+
+}
 
 // Use top-level await for ES modules
 try {
