@@ -25,7 +25,7 @@ async function main() {
   await prisma.Device.deleteMany();
   
   // Delete addresses, roles, and hubs
-  await prisma.Address.deleteMany();
+  await prisma.UserAddress.deleteMany();
   await prisma.UserRoles.deleteMany();
   await prisma.Hub.deleteMany();
   
@@ -59,6 +59,23 @@ async function main() {
 
   await prisma.Species.createMany({data :[{name: 'Tilapia', speciesType: 'Tilapia'}, {name: 'Catla', speciesType: 'Catla'}, {name: 'Shrimp', speciesType: 'Shrimp'}, {name: 'Rohu', speciesType: 'Rohu'}, {name: 'Others', speciesType: 'Others'} ]});
   	
+
+  const roleTypes = [
+    { roleType: 'ADMIN', description: 'Administrator with full access' },
+    { roleType: 'SUPPORT', description: 'Support staff access' },
+    { roleType: 'FARMER-ADMIN', description: 'Admin for a farmer account' },
+    { roleType: 'FARM-MANAGER', description: 'Manager role within a farm' },
+  ];
+
+  for (const role of roleTypes) {
+    await prisma.roleTypes.upsert({
+      where: { roleType: role.roleType },
+      update: {},
+      create: role,
+    });
+  }
+
+  console.log('Seeded role types.');
 
   // Step 1: Create users first WITHOUT tenantId
   const dharsan = await prisma.Users.create({
