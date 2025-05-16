@@ -102,7 +102,7 @@ model Farms {
   notes         String?
   ponds         Ponds[]
   Hub           Hub[]
-  supports      Support[]
+  //supports      Support[]
   notifications Notification[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @default(now())
@@ -173,7 +173,7 @@ model Ponds {
   farmId        String
   farm          Farms          @relation(fields: [farmId], references: [id])
   devices       Device[]
-  supports      Support[]
+  //supports      Support[]
   notifications Notification[]
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @default(now())
@@ -549,8 +549,8 @@ model Support {
   ticketno      String          @unique
   status        SupportStatus   @default(OPEN)
   userId        String
-  farmId        String
-  pondId        String
+  farmId        String?
+  pondId        String?
   user          Users           @relation(fields: [userId], references: [id], onDelete: Cascade)
   deviceId      String?
   //device        Device?   @relation(fields: [deviceId], references: [deviceId])
@@ -562,6 +562,6 @@ model Support {
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @default(now())
 
-  farm Farms @relation(fields: [farmId], references: [id])
-  pond Ponds @relation(fields: [pondId], references: [id])
+  // farm Farms @relation(fields: [farmId], references: [id])
+  // pond Ponds @relation(fields: [pondId], references: [id])
 }
