@@ -49,6 +49,9 @@ async function main() {
   await prisma.WaterSources.deleteMany();
   await prisma.Species.deleteMany();
 
+  // Delete device types
+  await prisma.DeviceTypes.deleteMany();
+
   await prisma.FarmTypes.createMany({data :[ {name: 'Freshwater', farmType: 'freshwater'},{name: 'Brackish', farmType: 'brackish'},{name: 'Marine', farmType: 'marine'}, {name: 'RAS (Recirculating)', farmType: 'ras'}]});
 
   await prisma.FarmSizes.createMany({data :[ {name: '1 acre', sizeType: '1Acre'},{name: '2 acre', sizeType: '2Acre'},{name: '5 acre', sizeType: '5Acre'}, {name: '10+ acre', sizeType: '10+Acre'}]});
@@ -58,7 +61,10 @@ async function main() {
   await prisma.WaterSources.createMany({data :[{name: 'Borewell', srcType: 'borewell'}, {name: 'Canal', srcType: 'canal'}, {name: 'River', srcType: 'river'}, {name: 'Tank', srcType: 'tank'}, {name: 'Other', srcType: 'other'}]});
 
   await prisma.Species.createMany({data :[{name: 'Tilapia', speciesType: 'Tilapia'}, {name: 'Catla', speciesType: 'Catla'}, {name: 'Shrimp', speciesType: 'Shrimp'}, {name: 'Rohu', speciesType: 'Rohu'}, {name: 'Others', speciesType: 'Others'} ]});
-  	
+
+  
+  await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', deviceType: 'aqis' }, { name: 'Weather Station', deviceType: 'weather' }, { name: 'Drone Sensor', deviceType: 'drone' },{ name: 'Feed Dispenser', deviceType: 'feeder' },{ name: 'Water Level Sensor', deviceType: 'water-level' }]});	
+
 
   const roleTypes = [
     { roleType: 'ADMIN', description: 'Administrator with full access' },
@@ -224,7 +230,7 @@ console.log('✅ Created users: support and farmer-admin');
     const weatherStation = await prisma.Device.create({
       data: {
         deviceId: weatherStationId,
-        type: 'weather',
+        deviceType: 'weather',
         status: 'active',
         location: 'Farm Center',
         farmId: farm.id,  // Associate directly with farm instead of pond
@@ -387,7 +393,7 @@ console.log('✅ Created users: support and farmer-admin');
       const device = await prisma.Device.create({
         data: {
           deviceId: deviceId,
-          type: 'aqis',
+          deviceType: 'aqis',
           status: 'active',
           location: 'Underwater',
           pondId: pond.id,

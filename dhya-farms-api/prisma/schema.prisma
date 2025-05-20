@@ -183,7 +183,7 @@ model Ponds {
 model Device {
   id              String           @id @default(uuid())
   deviceId        String           @unique
-  type            String // "aqis" | "weather" | "drone"
+  deviceType      String // "aqis" | "weather" | "drone"
   location        String?
   status          String           @default("active")
   state           DeviceState      @default(INSTOCK)
@@ -204,6 +204,12 @@ model Device {
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @default(now())
   deletedAt       DateTime?
+}
+
+model DeviceTypes {
+  id         Int    @id @default(autoincrement())
+  name       String
+  deviceType String
 }
 
 model FishLogs {
