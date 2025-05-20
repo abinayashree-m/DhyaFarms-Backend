@@ -63,7 +63,7 @@ async function main() {
   await prisma.Species.createMany({data :[{name: 'Tilapia', speciesType: 'Tilapia'}, {name: 'Catla', speciesType: 'Catla'}, {name: 'Shrimp', speciesType: 'Shrimp'}, {name: 'Rohu', speciesType: 'Rohu'}, {name: 'Others', speciesType: 'Others'} ]});
 
   
-  await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', deviceType: 'aqis' }, { name: 'Weather Station', deviceType: 'weather' }, { name: 'Drone Sensor', deviceType: 'drone' },{ name: 'Feed Dispenser', deviceType: 'feeder' },{ name: 'Water Level Sensor', deviceType: 'water-level' }]});	
+  await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', deviceType: 'aqis' }, { name: 'Weather Station', deviceType: 'weather' }, { name: 'Drone Sensor', deviceType: 'drone'  }]});	
 
 
   const roleTypes = [
