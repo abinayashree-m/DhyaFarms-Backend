@@ -48,6 +48,7 @@ async function main() {
   await prisma.PondSizes.deleteMany();
   await prisma.WaterSources.deleteMany();
   await prisma.Species.deleteMany();
+  
 
   // Delete device types
   await prisma.DeviceTypes.deleteMany();
@@ -63,7 +64,7 @@ async function main() {
   await prisma.Species.createMany({data :[{name: 'Tilapia', speciesType: 'Tilapia'}, {name: 'Catla', speciesType: 'Catla'}, {name: 'Shrimp', speciesType: 'Shrimp'}, {name: 'Rohu', speciesType: 'Rohu'}, {name: 'Others', speciesType: 'Others'} ]});
 
   
-  await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', deviceType: 'aqis' }, { name: 'Weather Station', deviceType: 'weather' }, { name: 'Drone Sensor', deviceType: 'drone'  }]});	
+  await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', type: 'aqis' }, { name: 'Weather Station', type: 'weather' }, { name: 'Drone Sensor', type: 'drone'  }]});	
 
 
   const roleTypes = [
@@ -230,7 +231,7 @@ console.log('✅ Created users: support and farmer-admin');
     const weatherStation = await prisma.Device.create({
       data: {
         deviceId: weatherStationId,
-        deviceType: 'weather',
+        type: 'weather',
         status: 'active',
         location: 'Farm Center',
         farmId: farm.id,  // Associate directly with farm instead of pond
@@ -393,7 +394,7 @@ console.log('✅ Created users: support and farmer-admin');
       const device = await prisma.Device.create({
         data: {
           deviceId: deviceId,
-          deviceType: 'aqis',
+          type: 'aqis',
           status: 'active',
           location: 'Underwater',
           pondId: pond.id,
