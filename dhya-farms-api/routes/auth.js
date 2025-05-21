@@ -253,6 +253,7 @@ async function authRoutes(fastify, options) {
           } else if (existingUser.status === 'INCOMPLETE') {
               const hashedPassword = await bcrypt.hash(password, 10);
               if(!tenantId) {
+                  const first2 = name.substring(0, 2).toUpperCase();
                   tenantId = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
                   // Create tenant record after user creation
@@ -314,6 +315,7 @@ async function authRoutes(fastify, options) {
 
               const hashedPassword = await bcrypt.hash(password, 10);
               if(!tenantId) {
+                  const first2 = name.substring(0, 2).toUpperCase();
                   tenantId = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
                   // Create tenant record after user creation
