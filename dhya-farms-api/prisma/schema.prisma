@@ -16,12 +16,17 @@ model Tenent {
   //    users Users[]
 }
 
+model UserStatus{
+  id Int @id @default(autoincrement())
+  statusType String
+}
+
 model Users {
   id            String         @id @default(uuid())
-  name          String
+  name          String?
   email         String?        @unique
   phone         String?        @unique
-  password      String
+  password      String?
   tenantId      String?
   isActive      Boolean        @default(true)
   isAdmin       Boolean        @default(false)
