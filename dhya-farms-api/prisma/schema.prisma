@@ -7,6 +7,15 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model Tenent {
+  id        String    @id @default(uuid())
+  tenantId  String    @unique
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
+  deletedAt DateTime?
+  //    users Users[]
+}
+
 model Users {
   id            String         @id @default(uuid())
   name          String
