@@ -241,7 +241,7 @@ async function authRoutes(fastify, options) {
     },
     handler: async (req, reply) => {
       const { name, email, phone, password, language, lat, long, location, tenantId } = req.body;
-  
+      let tenantID = tenantId;
       try {
         const existingUser = await fastify.prisma.users.findFirst({
           where: { OR: [{ email }, { phone }] }
@@ -254,7 +254,7 @@ async function authRoutes(fastify, options) {
               const hashedPassword = await bcrypt.hash(password, 10);
               if(!tenantId) {
                   let first2 = name.substring(0, 2).toUpperCase();
-                  tenantId = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
+                  tenantID = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
                   // Create tenant record after user creation
                   const tenant = await fastify.prisma.tenent.create({
@@ -279,7 +279,7 @@ async function authRoutes(fastify, options) {
                   latitude: lat,
                   longitude: long,
                   location,
-                  tenantId: tenantId,
+                  tenantId: tenantID,
                   status: 'REGISTERED'
                 }
               });
@@ -316,7 +316,7 @@ async function authRoutes(fastify, options) {
               const hashedPassword = await bcrypt.hash(password, 10);
               if(!tenantId) {
                   let first2 = name.substring(0, 2).toUpperCase();
-                  tenantId = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
+                  tenantID = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
                   // Create tenant record after user creation
                   const tenant = await fastify.prisma.tenent.create({
@@ -339,7 +339,7 @@ async function authRoutes(fastify, options) {
                 latitude: lat,
                 longitude: long,
                 location,
-                tenantId: tenantId,
+                tenantId: tenantID,
                 status: 'REGISTERED'
               }
             });
