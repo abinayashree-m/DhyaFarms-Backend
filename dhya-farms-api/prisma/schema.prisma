@@ -215,6 +215,12 @@ model Device {
   deletedAt       DateTime?
 }
 
+model DeviceTypes {
+  id         Int    @id @default(autoincrement())
+  name       String
+  type       String
+}
+
 model FishLogs {
   id          Int      @id @default(autoincrement())
   pondId      String
