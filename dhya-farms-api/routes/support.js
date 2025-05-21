@@ -156,8 +156,12 @@ async function supportRoutes(fastify, options) {
           },
         },
       },
-      handler: async () => {
+      handler: async (req,res) => {
         return prisma.support.findMany({
+          where: {
+            status: { not: 'CLOSED' },
+            userId: req.user.id,
+          },
           orderBy: { createdAt: 'desc' },
         });
       },
