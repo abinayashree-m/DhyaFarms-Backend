@@ -284,6 +284,14 @@ async function authRoutes(fastify, options) {
                 }
               });
 
+              await fastify.prisma.UserRoles.create({
+              data: {
+                role: 'FARMER-ADMIN',
+                userId: updatedUser.id,
+              }
+            });
+        
+
                const token = fastify.jwt.sign({
                 id: updatedUser.id,
                 email: updatedUser.email,
@@ -328,6 +336,8 @@ async function authRoutes(fastify, options) {
                 });
               }
 
+            
+
                   // Step 1: Create user without tenantId
             const user = await fastify.prisma.users.create({
               data: {
@@ -341,6 +351,13 @@ async function authRoutes(fastify, options) {
                 location,
                 tenantId: tenantID,
                 status: 'REGISTERED'
+              }
+            });
+
+            await fastify.prisma.UserRoles.create({
+              data: {
+                role: 'FARMER-ADMIN',
+                userId: user.id,
               }
             });
         
