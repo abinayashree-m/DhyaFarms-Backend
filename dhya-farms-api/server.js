@@ -45,7 +45,7 @@ const fastify = Fastify({
         'https://www.dhya.in',
         'https://www.dhya.co.in',
         'https://dhya-farms-front-end.vercel.app',
-        'http://192.168.0.102',
+        'http://192.168.0.2',
         'https://dhyafarms-backend.onrender.com'
       ],
       credentials: true,
