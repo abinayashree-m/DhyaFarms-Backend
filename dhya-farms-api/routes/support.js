@@ -13,125 +13,123 @@ async function supportRoutes(fastify, options) {
     const templateSource = fs.readFileSync(templatePath, 'utf-8');
     const compileTemplate = handlebars.compile(templateSource);
 
-    fastify.post('/support-tickets', {
-      preHandler: [fastify.authenticate],
-      schema: {
-        tags: ['Support'],
-        summary: 'Create a support ticket',
-        body: {
-          type: 'object',
-          required: ['issue', 'farmId', 'pondId'],
-          properties: {
-            deviceId: { type: 'string' },
-            issue: { type: 'string' },
-            screenshotUrl: { type: 'string' },
-            farmId: { type: 'string' },
-            pondId: { type: 'string' }
-          },
-        },
-        response: {
-          201: {
-            type: 'object',
-            properties: {
-              message: { type: 'string' },
-              mailStatus: { type: 'string' },
-            },
-          },
+   fastify.post('/support-tickets', {
+  preHandler: [fastify.authenticate],
+  schema: {
+    tags: ['Support'],
+    summary: 'Create a support ticket',
+    body: {
+      type: 'object',
+      required: ['issue', 'farmId', 'pondId'],
+      properties: {
+        deviceId: { type: 'string' },
+        issue: { type: 'string' },
+        screenshotUrl: { type: 'string' },
+        farmId: { type: 'string' },
+        pondId: { type: 'string' },
+      },
+    },
+    response: {
+      201: {
+        type: 'object',
+        properties: {
+          message: { type: 'string' },
+          mailStatus: { type: 'string' },
         },
       },
-      handler: async (req, reply) => {
-        try {
-          const userId = req.user.id;
-          const user = await prisma.users.findUnique({ where: { id: userId } });
-          if (!user) {
-            return reply.code(400).send({ error: 'Invalid user. Please register first.' });
-          }
+    },
+  },
+  handler: async (req, reply) => {
+    try {
+      const userId = req.user.id;
+      const user = await prisma.users.findUnique({ where: { id: userId } });
+      if (!user) {
+        return reply.code(400).send({ error: 'Invalid user. Please register first.' });
+      }
 
-          let deviceId = null;
-          if (req.body.deviceId) {
-            const deviceExists = await prisma.device.findUnique({
-              where: { id: req.body.deviceId }
-            });
-            if (!deviceExists) {
-              return reply.code(400).send({ error: 'Invalid deviceId. Device not found.' });
-            }
-            deviceId = req.body.deviceId;
-          }
-
-
-          const currentDate = new Date();
-
-          // Format: YYYYMMDDHHMM (only first 2 digits of minute)
-          const year = currentDate.getFullYear();
-          const month = String(currentDate.getMonth() + 1).padStart(2, '0');
-          const day = String(currentDate.getDate()).padStart(2, '0');
-          const hour = String(currentDate.getHours()).padStart(2, '0');
-          const minute = String(currentDate.getMinutes()).padStart(2, '0').slice(0, 2); // First 2 digits
-          const datePrefix = `${year}${month}${day}${hour}${minute}`;
-          
-          const lastTicket = await prisma.support.findFirst({
-            where: { ticketno: { startsWith: datePrefix } },
-            orderBy: { ticketno: 'desc' },
-          });
-          
-          const nextTicketNumber = lastTicket
-            ? (parseInt(lastTicket.ticketno.slice(-4)) + 1).toString().padStart(4, '0')
-            : '0001';
-          
-          const ticketno = `${datePrefix}${nextTicketNumber}`;
-          
-
-          const ticket = await prisma.support.create({
-            data: {
-              ticketno,
-              deviceId: req.body.deviceId || null,
-              userId,
-              issue: req.body.issue,
-              screenshotUrl: req.body.screenshotUrl,
-              farmId: req.body.farmId,
-              pondId: req.body.pondId,
-              
-            },
-          });
-          // Email
-          
-          const emailHtml = compileTemplate({
-            name: user.name,
-            ticketno: ticket.ticketno,
-            issue: ticket.issue,
-            severity: ticket.severity,
-            screenshotUrl: ticket.screenshotUrl,
-          });
-
-          // const mailOptions = {
-          //   from: 'saravanan.rajamohan@dhya.in', // Must be verified in Resend
-          //   to:'abisri2211@gmail.com', // Must be your verified/test email unless domain is verified
-          //   subject: `Support Ticket Created: ${ticket.ticketno}`, 
-          //   html: emailHtml,
-          // };
-
-          // await transporter.sendMail(mailOptions);
-
-          const to = [];
-          to.push(process.env.ADMIN_MAIL);
-          //to.push('abisri2211@gmail.com');
-          if(user.email && user.emailNotify ){
-            to.push(user.email)
-          }
-
-          sendEmail(to, `Support Ticket Created: ${ticket.ticketno}`,  emailHtml );
-
-          reply.code(201).send({
-            message: 'Your support ticket has been successfully created!',
-            mailStatus: 'Mail sent successfully',
-          });
-
-        } catch (err) {
-          console.error('Error creating ticket:', err);
-          reply.code(500).send({ error: 'Internal Server Error', details: err.message });
+      let deviceId = null;
+      if (req.body.deviceId) {
+        const deviceExists = await prisma.device.findUnique({
+          where: { id: req.body.deviceId },
+        });
+        if (!deviceExists) {
+          return reply.code(400).send({ error: 'Invalid deviceId. Device not found.' });
         }
-      },
-    });
+        deviceId = req.body.deviceId;
+      }
+
+      const currentDate = new Date();
+      const year = currentDate.getFullYear();
+      const month = String(currentDate.getMonth() + 1).padStart(2, '0');
+      const day = String(currentDate.getDate()).padStart(2, '0');
+      const hour = String(currentDate.getHours()).padStart(2, '0');
+      const minute = String(currentDate.getMinutes()).toString().padStart(2, '0');
+      const datePrefix = `${year}${month}${day}${hour}${minute}`;
+
+      const lastTicket = await prisma.support.findFirst({
+        where: { ticketno: { startsWith: datePrefix } },
+        orderBy: { ticketno: 'desc' },
+      });
+
+      const nextTicketNumber = lastTicket
+        ? (parseInt(lastTicket.ticketno.slice(-4)) + 1).toString().padStart(4, '0')
+        : '0001';
+
+      const ticketno = `${datePrefix}${nextTicketNumber}`;
+
+      const ticket = await prisma.support.create({
+        data: {
+          ticketno,
+          deviceId,
+          userId,
+          issue: req.body.issue,
+          screenshotUrl: req.body.screenshotUrl,
+          farmId: req.body.farmId,
+          pondId: req.body.pondId,
+        },
+      });
+
+      // Send Email
+      const emailHtml = compileTemplate({
+        name: user.name,
+        ticketno: ticket.ticketno,
+        issue: ticket.issue,
+        severity: ticket.severity,
+        screenshotUrl: ticket.screenshotUrl,
+      });
+
+      const to = [process.env.ADMIN_MAIL];
+      if (user.email && user.emailNotify) {
+        to.push(user.email);
+      }
+
+      sendEmail(to, `Support Ticket Created: ${ticket.ticketno}`, emailHtml);
+      await prisma.notification.create({
+        data: {
+          user: { connect: { id: userId } },
+          farm: { connect: { id: req.body.farmId } },
+          pond: { connect: { id: req.body.pondId } },
+          notifyType: 'support_alert',
+          type: 'alert',
+          title: `Support Ticket #${ticket.ticketno}`,
+          message: req.body.issue,
+          severity: 'medium', // or use severity from req.body if applicable
+          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+          createdAt: new Date(),
+        }
+      });
+
+      return reply.code(201).send({
+        message: 'Your support ticket has been successfully created!',
+        mailStatus: 'Mail sent successfully',
+      });
+
+    } catch (err) {
+      console.error('Error creating ticket:', err);
+      return reply.code(500).send({ error: 'Internal Server Error', details: err.message });
+    }
+  },
+});
 
     fastify.get('/support-tickets', {
       preHandler: [fastify.authenticate],
