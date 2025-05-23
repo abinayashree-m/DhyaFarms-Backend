@@ -1,8 +1,6 @@
 // prisma/seed.ts
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcrypt';
-// Explicitly mark as module
-// export {}; // This is not needed in CommonJS
 
 const prisma = new PrismaClient();
 
@@ -31,10 +29,10 @@ async function main() {
   
   // Delete ponds before farms
   await prisma.Ponds.deleteMany();
-  
-  // Delete subscription related records
-  await prisma.SubcriptionHistory.deleteMany();
-  await prisma.Purchases.deleteMany();
+
+  // Delete subscriptions
+  await prisma.Subcription.deleteMany();
+  await prisma.Plan.deleteMany();
   
   // Delete farms before users
   await prisma.Farms.deleteMany();
@@ -48,10 +46,10 @@ async function main() {
   await prisma.PondSizes.deleteMany();
   await prisma.WaterSources.deleteMany();
   await prisma.Species.deleteMany();
-  
-
-  // Delete device types
+  await prisma.RoleTypes.deleteMany();
   await prisma.DeviceTypes.deleteMany();
+  await prisma.UserStatus.deleteMany();
+
 
   await prisma.FarmTypes.createMany({data :[ {name: 'Freshwater', farmType: 'freshwater'},{name: 'Brackish', farmType: 'brackish'},{name: 'Marine', farmType: 'marine'}, {name: 'RAS (Recirculating)', farmType: 'ras'}]});
 
@@ -66,6 +64,27 @@ async function main() {
   
   await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', type: 'aqis' }, { name: 'Weather Station', type: 'weather' }, { name: 'Drone Sensor', type: 'drone'  }]});	
 
+  await prisma.UserStatus.createMany({data :[ {name: 'incomplete', status: 'INCOMPLETE'}, {name: 'Registered', status: 'REGISTERED'}, {name: 'Suspended', status: 'SUSPENDED'}, {name: 'Blocked', status: 'BLOCKED'}]});
+
+  await prisma.Plan.createMany({data :[ { 
+  name: "Free",
+  subscriptionType: "Basic",
+  amount: 0,
+  maxFarms: 1,
+  maxDevices: 3,
+  trialPeriod: 0}, {
+    name: "₹999/month",
+  subscriptionType: "Pro",
+  amount: 999.00,
+  maxFarms: 999999,
+  maxDevices: 999999,
+  trialPeriod: 30},  {
+    name: "Custom",
+  subscriptionType: "Enterprise",
+  amount: 0,
+  maxFarms: 999999,
+  maxDevices: 999999,
+  trialPeriod: 30}]});
 
   const roleTypes = [
     { roleType: 'ADMIN', description: 'Administrator with full access' },
@@ -93,16 +112,16 @@ async function main() {
       preferLang: 'en',
       latitude: '0',
       longitude: '0',
+      status: 'Active'  // Added status
     },
   });
 
-   const roleuser= await prisma.UserRoles.create({
+  const roleuser = await prisma.UserRoles.create({
     data: {
-      role: 'user',
+      role: 'FARMER-ADMIN',
       userId: dharsan.id,
     },
   });
-
 
   const hashedPassword = await bcrypt.hash('admin@123', 10);
 
@@ -114,57 +133,59 @@ async function main() {
       preferLang: 'en',
       latitude: '0',
       longitude: '0',
+      status: 'Active'  // Added status
     },
   });
 
   const userRole = await prisma.UserRoles.create({
     data: {
-      role: 'admin',
+      role: 'ADMIN',
       userId: admin.id,
     },
   });
 
-
   const supportPassword = await bcrypt.hash('support@123', 10);
-const farmerAdminPassword = await bcrypt.hash('farmeradmin@123', 10);
+  const farmerAdminPassword = await bcrypt.hash('farmeradmin@123', 10);
 
-const supportUser = await prisma.Users.create({
-  data: {
-    name: 'Support User',
-    email: 'support@dhya.in',
-    password: supportPassword,
-    preferLang: 'en',
-    latitude: '0',
-    longitude: '0',
-  },
-});
+  const supportUser = await prisma.Users.create({
+    data: {
+      name: 'Support User',
+      email: 'support@dhya.in',
+      password: supportPassword,
+      preferLang: 'en',
+      latitude: '0',
+      longitude: '0',
+      status: 'Active'  // Added status
+    },
+  });
 
-await prisma.UserRoles.create({
-  data: {
-    role: 'support',
-    userId: supportUser.id,
-  },
-});
+  await prisma.UserRoles.create({
+    data: {
+      role: 'SUPPORT',
+      userId: supportUser.id,
+    },
+  });
 
-const farmerAdminUser = await prisma.Users.create({
-  data: {
-    name: 'Farmer Admin',
-    email: 'farmeradmin@dhya.in',
-    password: farmerAdminPassword,
-    preferLang: 'en',
-    latitude: '0',
-    longitude: '0',
-  },
-});
+  const farmerAdminUser = await prisma.Users.create({
+    data: {
+      name: 'Farmer Admin',
+      email: 'farmeradmin@dhya.in',
+      password: farmerAdminPassword,
+      preferLang: 'en',
+      latitude: '0',
+      longitude: '0',
+      status: 'Active'  // Added status
+    },
+  });
 
-await prisma.UserRoles.create({
-  data: {
-    role: 'farmer-admin',
-    userId: farmerAdminUser.id,
-  },
-});
+  await prisma.UserRoles.create({
+    data: {
+      role: 'FARMER-ADMIN',
+      userId: farmerAdminUser.id,
+    },
+  });
 
-console.log('✅ Created users: support and farmer-admin');
+  console.log('✅ Created users: support and farmer-admin');
 
 
   // Step 2: Create farms with correct ownerId
@@ -237,11 +258,9 @@ console.log('✅ Created users: support and farmer-admin');
         farmId: farm.id,  // Associate directly with farm instead of pond
         userId: farm.ownerId, // Associate with the farm owner
       }
-    });
-
-    // Create 24 hours of weather logs for the weather station
+    });      // Create 24 hours of weather logs for the weather station
     const logsCount = 24;
-    const now = new Date();
+    const now = new Date('2025-05-23T12:00:00Z'); // Current date
     
     for (let j = 0; j < logsCount; j++) {
       const logTime = new Date(now);
@@ -410,10 +429,9 @@ console.log('✅ Created users: support and farmer-admin');
           message: 'Sensor needs calibration',
         },
       });
-      
-      // Create some sample AQIS logs
+        // Create some sample AQIS logs
       const logsCount = 24; // 24 hours worth of data
-      const now = new Date();
+      const now = new Date('2025-05-23T12:00:00Z'); // Current date
       
       for (let j = 0; j < logsCount; j++) {
         const logTime = new Date(now);
@@ -470,10 +488,9 @@ console.log('✅ Created users: support and farmer-admin');
   }
 
   // Create manual logs for each pond
-  for (const pond of createdPonds) {
-    // Create 5 manual logs per pond
+  for (const pond of createdPonds) {    // Create 5 manual logs per pond
     for (let i = 0; i < 5; i++) {
-      const logTime = new Date();
+      const logTime = new Date('2025-05-23T12:00:00Z'); // Current date
       logTime.setHours(logTime.getHours() - (i * 24)); // One log per day for the last 5 days
 
       const manual = await prisma.ManualLogs.create({
@@ -521,6 +538,9 @@ console.log('✅ Created users: support and farmer-admin');
   }
 
   console.log('✅ Multi-tenant seed data inserted successfully.');
+
+
+
 // Get a random pond for each farm
 // Get a random pond for each farm
 const farm1Ponds = createdPonds.filter(pond => pond.farmId === farm1.id);

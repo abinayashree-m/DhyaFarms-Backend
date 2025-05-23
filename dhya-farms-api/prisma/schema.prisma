@@ -482,34 +482,28 @@ model Plan {
   trialPeriod      Int    @default(0)
 }
 
-model Purchases {
-  id                Int      @id @default(autoincrement())
-  amount            Float    @default(0)
-  planId            Int
-  dop               DateTime
-  status            String
-  paymentMethod     String
-  paymentStatus     String
-  transactionId     String
-  metaData          String
-  razorpaypaymentId String
-  razorpayresponse  String
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCLED
 }
 
 model Subcription {
-  id          Int       @id @default(autoincrement())
+  id          Int               @id @default(autoincrement())
   userId      String
   planId      Int
+  plan        Plan @relation(fields:[planId], references:[id])
   startDate   DateTime
   endDate     DateTime
-  purchaseId  Int
   tenantId    String
-  status      String
-  trialPeriod Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
+  status      SubscriptionStatus
+  trialPeriod Int               @default(0)
+  paymentInfo String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @default(now())
   deletedAt   DateTime?
 }
+
 
 model SubcriptionHistory {
   id          Int       @id @default(autoincrement())
@@ -517,9 +511,9 @@ model SubcriptionHistory {
   planId      Int
   startDate   DateTime
   endDate     DateTime
-  purchaseId  Int
   tenantId    String
   trialPeriod Int       @default(0)
+  paymentInfo String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now())
   deletedAt   DateTime?
