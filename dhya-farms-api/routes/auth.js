@@ -241,7 +241,7 @@ async function authRoutes(fastify, options) {
     },
     handler: async (req, reply) => {
       const { name, email, phone, password, language, lat, long, location, tenantId } = req.body;
-  
+      let tenantID = tenantId;
       try {
         const existingUser = await fastify.prisma.users.findFirst({
           where: { OR: [{ email }, { phone }] }
@@ -253,7 +253,8 @@ async function authRoutes(fastify, options) {
           } else if (existingUser.status === 'INCOMPLETE') {
               const hashedPassword = await bcrypt.hash(password, 10);
               if(!tenantId) {
-                  tenantId = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
+                  let first2 = name.substring(0, 2).toUpperCase();
+                  tenantID = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
                   // Create tenant record after user creation
                   const tenant = await fastify.prisma.tenent.create({
@@ -278,10 +279,18 @@ async function authRoutes(fastify, options) {
                   latitude: lat,
                   longitude: long,
                   location,
-                  tenantId: tenantId,
+                  tenantId: tenantID,
                   status: 'REGISTERED'
                 }
               });
+
+              await fastify.prisma.UserRoles.create({
+              data: {
+                role: 'FARMER-ADMIN',
+                userId: updatedUser.id,
+              }
+            });
+        
 
                const token = fastify.jwt.sign({
                 id: updatedUser.id,
@@ -314,7 +323,8 @@ async function authRoutes(fastify, options) {
 
               const hashedPassword = await bcrypt.hash(password, 10);
               if(!tenantId) {
-                  tenantId = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
+                  let first2 = name.substring(0, 2).toUpperCase();
+                  tenantID = `TET-${first2}-${Math.floor(10000000 + Math.random() * 90000000)}`;
 
                   // Create tenant record after user creation
                   const tenant = await fastify.prisma.tenent.create({
@@ -325,6 +335,8 @@ async function authRoutes(fastify, options) {
                   }
                 });
               }
+
+            
 
                   // Step 1: Create user without tenantId
             const user = await fastify.prisma.users.create({
@@ -337,8 +349,15 @@ async function authRoutes(fastify, options) {
                 latitude: lat,
                 longitude: long,
                 location,
-                tenantId: tenantId,
+                tenantId: tenantID,
                 status: 'REGISTERED'
+              }
+            });
+
+            await fastify.prisma.UserRoles.create({
+              data: {
+                role: 'FARMER-ADMIN',
+                userId: user.id,
               }
             });
         
