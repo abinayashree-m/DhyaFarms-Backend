@@ -13,11 +13,18 @@ model Tenent {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @default(now())
   deletedAt DateTime?
+<<<<<<< HEAD
+  //    u
+model UserStat
+model UserStatus{
+  id Int @id @default(autoincrement())
+=======
   //    users Users[]
 }
 
 model UserStatus {
   id         Int    @id @default(autoincrement())
+>>>>>>> b68a674b9936acbb1c3cd102fdbb49a8239fd539
   statusType String
 }
 

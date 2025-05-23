@@ -46,10 +46,16 @@ async function main() {
   await prisma.PondSizes.deleteMany();
   await prisma.WaterSources.deleteMany();
   await prisma.Species.deleteMany();
+<<<<<<< HEAD
+  await prisma.DeviceTypes.deleteMany();
+  await prisma.SupportSeverityTypes.deleteMany();
+  await prisma.SupportStatusTypes.deleteMany();
+=======
   await prisma.RoleTypes.deleteMany();
   await prisma.DeviceTypes.deleteMany();
   await prisma.UserStatus.deleteMany();
 
+>>>>>>> b68a674b9936acbb1c3cd102fdbb49a8239fd539
 
   await prisma.FarmTypes.createMany({data :[ {name: 'Freshwater', farmType: 'freshwater'},{name: 'Brackish', farmType: 'brackish'},{name: 'Marine', farmType: 'marine'}, {name: 'RAS (Recirculating)', farmType: 'ras'}]});
 
@@ -64,6 +70,11 @@ async function main() {
   
   await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', type: 'aqis' }, { name: 'Weather Station', type: 'weather' }, { name: 'Drone Sensor', type: 'drone'  }]});	
 
+<<<<<<< HEAD
+  await prisma.SupportSeverityTypes.createMany({data: [{name: 'Low Priority', severityType: 'LOW'}, {name: 'Medium Priority', severityType: 'MEDIUM'}, {name: 'High Priority', severityType: 'HIGH'}, {name: 'Critical Priority', severityType: 'CRITICAL'}]});
+
+  await prisma.SupportStatusTypes.createMany({data: [{name: 'Open Ticket', statusType: 'OPEN'}, {name: 'In Progress', statusType: 'IN_PROGRESS'}, {name: 'Resolved', statusType: 'RESOLVED'}, {name: 'Closed', statusType: 'CLOSED'}]});
+=======
   await prisma.UserStatus.createMany({data :[ { statusType: 'INCOMPLETE'}, { statusType: 'REGISTERED'}, {statusType: 'SUSPENDED'}, { statusType: 'BLOCKED'}]});
 
   await prisma.Plan.createMany({data :[ { 
@@ -85,6 +96,7 @@ async function main() {
   maxFarms: 999999,
   maxDevices: 999999,
   trialPeriod: 30}]});
+>>>>>>> b68a674b9936acbb1c3cd102fdbb49a8239fd539
 
   const roleTypes = [
     { roleType: 'ADMIN', description: 'Administrator with full access' },
