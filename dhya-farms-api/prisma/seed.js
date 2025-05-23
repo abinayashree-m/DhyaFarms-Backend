@@ -64,7 +64,7 @@ async function main() {
   
   await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', type: 'aqis' }, { name: 'Weather Station', type: 'weather' }, { name: 'Drone Sensor', type: 'drone'  }]});	
 
-  await prisma.UserStatus.createMany({data :[ {name: 'incomplete', status: 'INCOMPLETE'}, {name: 'Registered', status: 'REGISTERED'}, {name: 'Suspended', status: 'SUSPENDED'}, {name: 'Blocked', status: 'BLOCKED'}]});
+  await prisma.UserStatus.createMany({data :[ { statusType: 'INCOMPLETE'}, { statusType: 'REGISTERED'}, {statusType: 'SUSPENDED'}, { statusType: 'BLOCKED'}]});
 
   await prisma.Plan.createMany({data :[ { 
   name: "Free",
