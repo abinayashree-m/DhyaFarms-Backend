@@ -46,16 +46,12 @@ async function main() {
   await prisma.PondSizes.deleteMany();
   await prisma.WaterSources.deleteMany();
   await prisma.Species.deleteMany();
-<<<<<<< HEAD
   await prisma.DeviceTypes.deleteMany();
   await prisma.SupportSeverityTypes.deleteMany();
   await prisma.SupportStatusTypes.deleteMany();
-=======
   await prisma.RoleTypes.deleteMany();
-  await prisma.DeviceTypes.deleteMany();
   await prisma.UserStatus.deleteMany();
 
->>>>>>> b68a674b9936acbb1c3cd102fdbb49a8239fd539
 
   await prisma.FarmTypes.createMany({data :[ {name: 'Freshwater', farmType: 'freshwater'},{name: 'Brackish', farmType: 'brackish'},{name: 'Marine', farmType: 'marine'}, {name: 'RAS (Recirculating)', farmType: 'ras'}]});
 
