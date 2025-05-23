@@ -13,10 +13,18 @@ model Tenent {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @default(now())
   deletedAt DateTime?
+<<<<<<< HEAD
   //    u
 model UserStat
 model UserStatus{
   id Int @id @default(autoincrement())
+=======
+  //    users Users[]
+}
+
+model UserStatus {
+  id         Int    @id @default(autoincrement())
+>>>>>>> b68a674b9936acbb1c3cd102fdbb49a8239fd539
   statusType String
 }
 
@@ -220,9 +228,9 @@ model Device {
 }
 
 model DeviceTypes {
-  id         Int    @id @default(autoincrement())
-  name       String
-  type       String
+  id   Int    @id @default(autoincrement())
+  name String
+  type String
 }
 
 model FishLogs {
@@ -472,41 +480,35 @@ model Hub {
 }
 
 model Plan {
-  id               Int    @id @default(autoincrement())
+  id               Int           @id @default(autoincrement())
   name             String
   subscriptionType String
-  amount           Float  @default(0)
-  maxFarms         Int    @default(0)
-  maxDevices       Int    @default(0)
-  trialPeriod      Int    @default(0)
+  amount           Float         @default(0)
+  maxFarms         Int           @default(0)
+  maxDevices       Int           @default(0)
+  trialPeriod      Int           @default(0)
+  Subcription      Subcription[]
 }
 
-model Purchases {
-  id                Int      @id @default(autoincrement())
-  amount            Float    @default(0)
-  planId            Int
-  dop               DateTime
-  status            String
-  paymentMethod     String
-  paymentStatus     String
-  transactionId     String
-  metaData          String
-  razorpaypaymentId String
-  razorpayresponse  String
+enum SubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  CANCLED
 }
 
 model Subcription {
-  id          Int       @id @default(autoincrement())
+  id          Int                @id @default(autoincrement())
   userId      String
   planId      Int
+  plan        Plan               @relation(fields: [planId], references: [id])
   startDate   DateTime
   endDate     DateTime
-  purchaseId  Int
   tenantId    String
-  status      String
-  trialPeriod Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @default(now())
+  status      SubscriptionStatus
+  trialPeriod Int                @default(0)
+  paymentInfo String?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @default(now())
   deletedAt   DateTime?
 }
 
@@ -516,9 +518,9 @@ model SubcriptionHistory {
   planId      Int
   startDate   DateTime
   endDate     DateTime
-  purchaseId  Int
   tenantId    String
   trialPeriod Int       @default(0)
+  paymentInfo String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @default(now())
   deletedAt   DateTime?
