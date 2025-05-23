@@ -48,10 +48,9 @@ async function main() {
   await prisma.PondSizes.deleteMany();
   await prisma.WaterSources.deleteMany();
   await prisma.Species.deleteMany();
-  
-
-  // Delete device types
   await prisma.DeviceTypes.deleteMany();
+  await prisma.SupportSeverityTypes.deleteMany();
+  await prisma.SupportStatusTypes.deleteMany();
 
   await prisma.FarmTypes.createMany({data :[ {name: 'Freshwater', farmType: 'freshwater'},{name: 'Brackish', farmType: 'brackish'},{name: 'Marine', farmType: 'marine'}, {name: 'RAS (Recirculating)', farmType: 'ras'}]});
 
@@ -66,6 +65,9 @@ async function main() {
   
   await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', type: 'aqis' }, { name: 'Weather Station', type: 'weather' }, { name: 'Drone Sensor', type: 'drone'  }]});	
 
+  await prisma.SupportSeverityTypes.createMany({data: [{name: 'Low Priority', severityType: 'LOW'}, {name: 'Medium Priority', severityType: 'MEDIUM'}, {name: 'High Priority', severityType: 'HIGH'}, {name: 'Critical Priority', severityType: 'CRITICAL'}]});
+
+  await prisma.SupportStatusTypes.createMany({data: [{name: 'Open Ticket', statusType: 'OPEN'}, {name: 'In Progress', statusType: 'IN_PROGRESS'}, {name: 'Resolved', statusType: 'RESOLVED'}, {name: 'Closed', statusType: 'CLOSED'}]});
 
   const roleTypes = [
     { roleType: 'ADMIN', description: 'Administrator with full access' },

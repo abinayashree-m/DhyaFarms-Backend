@@ -13,9 +13,8 @@ model Tenent {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @default(now())
   deletedAt DateTime?
-  //    users Users[]
-}
-
+  //    u
+model UserStat
 model UserStatus{
   id Int @id @default(autoincrement())
   statusType String
@@ -578,10 +577,30 @@ model Support {
   resolution    String?
   screenshotUrl String?
   severity      SupportSeverity @default(LOW)
+  severityTypeId Int?
+  severityType  SupportSeverityTypes?  @relation(fields: [severityTypeId], references: [id])
+  statusTypeId  Int?
+  statusType    SupportStatusTypes?   @relation(fields: [statusTypeId], references: [id])
   resolvedAt    DateTime?
   createdAt     DateTime        @default(now())
   updatedAt     DateTime        @default(now())
 
   // farm Farms @relation(fields: [farmId], references: [id])
   // pond Ponds @relation(fields: [pondId], references: [id])
+}
+
+
+model SupportSeverityTypes {
+  id           Int    @id @default(autoincrement())
+  name         String
+  severityType String
+  supports     Support[]
+}
+
+model SupportStatusTypes {
+  id          Int    @id @default(autoincrement())
+  name        String
+  statusType  String
+  supports     Support[]
+
 }
