@@ -66,9 +66,9 @@ async function main() {
   
   await prisma.DeviceTypes.createMany({data: [{ name: 'AQIS Water Quality Sensor', type: 'aqis' }, { name: 'Weather Station', type: 'weather' }, { name: 'Drone Sensor', type: 'drone'  }]});	
 
-  await prisma.SupportSeverityTypes.createMany({data: [{name: 'Low ', severityType: 'LOW'}, {name: 'Medium ', severityType: 'MEDIUM'}, {name: 'High', severityType: 'HIGH'}, {name: 'Critical', severityType: 'CRITICAL'}]});
+  await prisma.SupportSeverityTypes.createMany({data: [{name: 'Low', severityType: 'LOW'}, {name: 'Medium', severityType: 'MEDIUM'}, {name: 'High', severityType: 'HIGH'}, {name: 'Critical', severityType: 'CRITICAL'}]});
 
-  await prisma.SupportStatusTypes.createMany({data: [{name: 'Open ', statusType: 'OPEN'}, {name: 'In Progress', statusType: 'IN_PROGRESS'}, {name: 'Resolved', statusType: 'RESOLVED'}, {name: 'Closed', statusType: 'CLOSED'}]});
+  await prisma.SupportStatusTypes.createMany({data: [{name: 'Open', statusType: 'OPEN'}, {name: 'In Progress', statusType: 'IN_PROGRESS'}, {name: 'Resolved', statusType: 'RESOLVED'}, {name: 'Closed', statusType: 'CLOSED'}]});
   await prisma.UserStatus.createMany({data :[ { statusType: 'INCOMPLETE'}, { statusType: 'REGISTERED'}, {statusType: 'SUSPENDED'}, { statusType: 'BLOCKED'}]});
 
   await prisma.Plan.createMany({data :[ { 
