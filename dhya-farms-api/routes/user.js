@@ -523,7 +523,7 @@ fastify.patch('/user/settings', {
     }
   });
 
-  fastify.post('/create-manager', {
+  fastify.post('/user/create-manager', {
     preHandler: [fastify.authenticate],
     schema: {
       tags: ['User'],
@@ -627,7 +627,100 @@ fastify.patch('/user/settings', {
   });
 
 
-  fastify.post('/assign-farm', {
+  fastify.post('/user/add-manager', {
+    preHandler: [fastify.authenticate],
+    schema: {
+      tags: ['User'],
+      summary: 'add user with FARM-MANAGER role',
+      body: {
+        type: 'object',
+        required: ['userid', 'tenantId'],
+        properties: {
+          userId: { type: 'string' },
+          tenantId: { type: 'string' }
+        }
+      },
+      response: {
+        201: {
+          type: 'object',
+          properties: {
+            id: { type: 'string' },
+            name: { type: 'string' },
+            email: { type: 'string' },
+            tenantId: { type: 'string' },
+            role: { type: 'string' },
+            createdAt: { type: 'string', format: 'date-time' }
+          }
+        },
+        400: {
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        },
+        500: {
+          type: 'object',
+          properties: {
+            error: { type: 'string' }
+          }
+        }
+      }
+    },
+    handler: async (req, reply) => {
+      const { userId, tenantId } = req.body;
+      try {
+
+      if (!req.user || req.user.role !== 'FARMER-ADMIN') {
+        return reply.code(403).send({ message: 'Only FARMER-ADMIN can add User' });
+      }
+
+
+        // Check if user already exists
+        const existingUser = await fastify.prisma.users.findFirst({
+          where: {
+            userId: userId,
+          }
+        });
+
+        if (!existingUser) {
+          return reply.code(400).send({ error: 'User with this ID not exists' });
+        }
+
+        // Update user tenantId
+        await fastify.prisma.users.update({
+          where: { id: existingUser.id },
+          data: { tenantId }
+        });
+
+
+
+        // Assign FARM-MANAGER role in UserRoles table
+        const userRole = await fastify.prisma.userRoles.create({
+          data: {
+            userId: existingUser.id,
+            role: 'FARM-MANAGER'
+          }
+        });
+
+        return reply.code(201).send({
+          id: existingUser.id,
+          name: existingUser.name,
+          email: existingUser.email,
+          tenantId: existingUser.tenantId,
+          role: userRole.role,
+          createdAt: existingUser.createdAt
+        });
+      } catch (err) {
+        req.log.error('User creation error:', err);
+        return reply.code(500).send({ error: 'Failed to create user' });
+      }
+    }
+  });
+
+
+
+
+  fastify.post('/user/assign-farm', {
     schema: {
       preHandler: [fastify.authenticate],
       tags: ['User'],
