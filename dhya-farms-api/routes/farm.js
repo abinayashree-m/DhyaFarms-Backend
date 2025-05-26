@@ -250,10 +250,31 @@ async function farmRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const farms = await prisma.Farms.findMany({
+      let farms = await prisma.Farms.findMany({
         where: { ownerId: req.user.id },
         orderBy: { createdAt: 'asc' },
       });
+
+
+      if (!farms || farms.length === 0) {
+        const associations = await prisma.UserFarmAssociation.findMany({
+          where: { userId: req.user.id },
+          select: { farmId: true }
+        });
+        if (!associations || associations.length === 0) {
+          return [];
+        }
+        const farmIds = associations.map(a => a.farmId);
+        farms = await prisma.Farms.findMany({
+          where: { id: { in: farmIds } },
+          orderBy: { createdAt: 'asc' }
+        });
+        if (!farms || farms.length === 0) {
+          return [];
+        }
+      }
+
+
       return farms;
     },
   });
@@ -377,6 +398,11 @@ async function farmRoutes(fastify, options) {
     handler: async (req, reply) => {
       const { name, size, type, watersrc, latitude, longitude, location, notes, device } = req.body;
 
+      // Check if user has FARMER-ADMIN role
+      if (!req.user || req.user.role !== 'FARMER-ADMIN') {
+        return reply.code(403).send({ message: 'Only FARMER-ADMIN can create farms' });
+      }
+
       const farm = await prisma.Farms.create({
         data: {
           // id: `farm_${uuidv4().split('-')[0]}`,
@@ -395,8 +421,6 @@ async function farmRoutes(fastify, options) {
       return farm;
     },
   });
-
-
 }
 
 

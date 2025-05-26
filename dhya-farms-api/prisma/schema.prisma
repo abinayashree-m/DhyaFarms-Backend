@@ -50,6 +50,12 @@ model Users {
   notifications Notification[]
 }
 
+model UserFarmAssociation {
+  id     Int    @id @default(autoincrement())
+  userId String
+  farmId String
+}
+
 enum Theme {
   DARK
   LIGHT
@@ -494,7 +500,7 @@ model Subcription {
   userId      String
   planId      Int
   plan        Plan               @relation(fields: [planId], references: [id])
-  amount      Float   
+  amount      Float
   startDate   DateTime
   endDate     DateTime
   tenantId    String
@@ -561,43 +567,41 @@ enum SupportSeverity {
 }
 
 model Support {
-  id            Int             @id @default(autoincrement())
-  ticketno      String          @unique
-  status        SupportStatus   @default(OPEN)
-  userId        String
-  farmId        String?
-  pondId        String?
-  user          Users           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  deviceId      String?
+  id             Int                   @id @default(autoincrement())
+  ticketno       String                @unique
+  status         SupportStatus         @default(OPEN)
+  userId         String
+  farmId         String?
+  pondId         String?
+  user           Users                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deviceId       String?
   //device        Device?   @relation(fields: [deviceId], references: [deviceId])
-  issue         String
-  resolution    String?
-  screenshotUrl String?
-  severity      SupportSeverity @default(LOW)
+  issue          String
+  resolution     String?
+  screenshotUrl  String?
+  severity       SupportSeverity       @default(LOW)
   severityTypeId Int?
-  severityType  SupportSeverityTypes?  @relation(fields: [severityTypeId], references: [id])
-  statusTypeId  Int?
-  statusType    SupportStatusTypes?   @relation(fields: [statusTypeId], references: [id])
-  resolvedAt    DateTime?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @default(now())
+  severityType   SupportSeverityTypes? @relation(fields: [severityTypeId], references: [id])
+  statusTypeId   Int?
+  statusType     SupportStatusTypes?   @relation(fields: [statusTypeId], references: [id])
+  resolvedAt     DateTime?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @default(now())
 
   // farm Farms @relation(fields: [farmId], references: [id])
   // pond Ponds @relation(fields: [pondId], references: [id])
 }
 
-
 model SupportSeverityTypes {
-  id           Int    @id @default(autoincrement())
+  id           Int       @id @default(autoincrement())
   name         String
   severityType String
   supports     Support[]
 }
 
 model SupportStatusTypes {
-  id          Int    @id @default(autoincrement())
-  name        String
-  statusType  String
-  supports     Support[]
-
+  id         Int       @id @default(autoincrement())
+  name       String
+  statusType String
+  supports   Support[]
 }

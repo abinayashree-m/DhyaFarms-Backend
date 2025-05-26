@@ -83,7 +83,10 @@ async function authRoutes(fastify, options) {
         if(isEmail) {
           // Check if the user exists by email
           user = await fastify.prisma.users.findFirst({
-            where: { email: username }
+            where: { email: username },
+            include: {
+              UserRoles: true
+            }
           });
 
            if (!user) {
@@ -99,7 +102,8 @@ async function authRoutes(fastify, options) {
         const token = fastify.jwt.sign({
           id: user.id,
           email: user.email,
-          tenantId: user.tenantId
+          tenantId: user.tenantId,
+          role: user.UserRoles.length > 0 ? user.UserRoles[0].role : 'FARMER-ADMIN'
         });
   
         return reply.send({
@@ -122,7 +126,10 @@ async function authRoutes(fastify, options) {
  
         } else {
           user = await fastify.prisma.users.findFirst({
-            where: { phone: username }
+            where: { phone: username },
+            include: {
+              UserRoles: true
+            }
           });
 
           if (!user) {
@@ -143,7 +150,8 @@ async function authRoutes(fastify, options) {
                 const token = fastify.jwt.sign({
                   id: user.id,
                   email: user.email,
-                  tenantId: user.tenantId
+                  tenantId: user.tenantId,
+                  role: user.UserRoles.length > 0 ? user.UserRoles[0].role : 'FARMER-ADMIN'
                 });
           
                 return reply.send({
@@ -295,7 +303,8 @@ async function authRoutes(fastify, options) {
                const token = fastify.jwt.sign({
                 id: updatedUser.id,
                 email: updatedUser.email,
-                tenantId: updatedUser.tenantId
+                tenantId: updatedUser.tenantId,
+                role: 'FARMER-ADMIN'
               });
 
               return reply.status(201).send({
@@ -365,7 +374,8 @@ async function authRoutes(fastify, options) {
             const token = fastify.jwt.sign({
               id: user.id,
               email: user.email,
-              tenantId: user.tenantId
+              tenantId: user.tenantId,
+              role: 'FARMER-ADMIN'
             });
       
             return reply.status(201).send({
