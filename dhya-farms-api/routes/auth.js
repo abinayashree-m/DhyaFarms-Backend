@@ -85,7 +85,7 @@ async function authRoutes(fastify, options) {
           user = await fastify.prisma.users.findFirst({
             where: { email: username },
             include: {
-              UserRoles: true
+              roles: true
             }
           });
 
@@ -103,7 +103,7 @@ async function authRoutes(fastify, options) {
           id: user.id,
           email: user.email,
           tenantId: user.tenantId,
-          role: user.UserRoles.length > 0 ? user.UserRoles[0].role : 'FARMER-ADMIN'
+          role: user.roles.length > 0 ? user.roles[0].role : 'FARMER-ADMIN'
         });
   
         return reply.send({
@@ -128,7 +128,7 @@ async function authRoutes(fastify, options) {
           user = await fastify.prisma.users.findFirst({
             where: { phone: username },
             include: {
-              UserRoles: true
+              roles: true
             }
           });
 
@@ -151,7 +151,7 @@ async function authRoutes(fastify, options) {
                   id: user.id,
                   email: user.email,
                   tenantId: user.tenantId,
-                  role: user.UserRoles.length > 0 ? user.UserRoles[0].role : 'FARMER-ADMIN'
+                  role: user.roles.length > 0 ? user.roles[0].role : 'FARMER-ADMIN'
                 });
           
                 return reply.send({
