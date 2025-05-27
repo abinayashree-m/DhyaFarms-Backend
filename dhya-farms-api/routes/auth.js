@@ -298,6 +298,29 @@ async function authRoutes(fastify, options) {
                 userId: updatedUser.id,
               }
             });
+
+              let plan = await fastify.prisma.plan.findUnique({
+                where: { subscriptionType: 'Basic'}
+              })
+
+              const subscription = await fastify.prisma.subcription.create({
+                data: {
+                  userId: updatedUser.id,
+                  planId: plan.id,
+                  amount: plan.amount,
+                  tenantId: updatedUser.tenantId || '',
+                  status: 'ACTIVE',
+                  trialPeriod: plan.trialPeriod || 0,
+                  paymentInfo: JSON.stringify({
+                    type: 'new',
+                    planAmount: plan.amount,
+                    planName: plan.name
+                  })
+                },
+                include: {
+                  plan: true
+                }
+              });
         
 
                const token = fastify.jwt.sign({
@@ -370,6 +393,30 @@ async function authRoutes(fastify, options) {
               }
             });
         
+            let plan = await fastify.prisma.plan.findUnique({
+                where: { subscriptionType: 'Basic'}
+              })
+
+              const subscription = await fastify.prisma.subcription.create({
+                data: {
+                  userId: user.id,
+                  planId: plan.id,
+                  amount: plan.amount,
+                  tenantId: user.tenantId || '',
+                  status: 'ACTIVE',
+                  trialPeriod: plan.trialPeriod || 0,
+                  paymentInfo: JSON.stringify({
+                    type: 'new',
+                    planAmount: plan.amount,
+                    planName: plan.name
+                  })
+                },
+                include: {
+                  plan: true
+                }
+              });
+        
+
       
             const token = fastify.jwt.sign({
               id: user.id,
