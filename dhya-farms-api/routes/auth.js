@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import { v4 as uuidv4 } from 'uuid';
 import fetch from 'node-fetch';
 import { stat } from 'fs';
+import { start } from 'repl';
 
 const MSG91_AUTH_KEY = process.env.MSG91_AUTH_KEY;
 
@@ -299,7 +300,7 @@ async function authRoutes(fastify, options) {
               }
             });
 
-              let plan = await fastify.prisma.plan.findUnique({
+              let plan = await fastify.prisma.plan.findFirst({
                 where: { subscriptionType: 'Basic'}
               })
 
@@ -311,6 +312,8 @@ async function authRoutes(fastify, options) {
                   tenantId: updatedUser.tenantId || '',
                   status: 'ACTIVE',
                   trialPeriod: plan.trialPeriod || 0,
+                  startDate: new Date(),
+                  endDate: new Date(),
                   paymentInfo: JSON.stringify({
                     type: 'new',
                     planAmount: plan.amount,
@@ -393,7 +396,7 @@ async function authRoutes(fastify, options) {
               }
             });
         
-            let plan = await fastify.prisma.plan.findUnique({
+            let plan = await fastify.prisma.plan.findFirst({
                 where: { subscriptionType: 'Basic'}
               })
 
@@ -405,6 +408,8 @@ async function authRoutes(fastify, options) {
                   tenantId: user.tenantId || '',
                   status: 'ACTIVE',
                   trialPeriod: plan.trialPeriod || 0,
+                  startDate: new Date(),
+                  endDate: new Date(),
                   paymentInfo: JSON.stringify({
                     type: 'new',
                     planAmount: plan.amount,
