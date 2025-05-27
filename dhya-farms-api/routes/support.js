@@ -109,11 +109,11 @@ async function supportRoutes(fastify, options) {
           user: { connect: { id: userId } },
           farm: { connect: { id: req.body.farmId } },
           pond: { connect: { id: req.body.pondId } },
-          notifyType: 'support_alert',
-          type: 'alert',
+          notifyType: 'SUPPORT_ALERT',
+          type: 'ALERT',
           title: `Support Ticket #${ticket.ticketno}`,
           message: req.body.issue,
-          severity: 'medium', // or use severity from req.body if applicable
+          severity: 'MEDIUM', // or use severity from req.body if applicable
           expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
           createdAt: new Date(),
         }
