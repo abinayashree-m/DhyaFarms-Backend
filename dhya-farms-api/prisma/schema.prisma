@@ -527,19 +527,54 @@ model SubcriptionHistory {
   deletedAt   DateTime?
 }
 
+enum NotificationSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NotificationType{
+  ALERT
+  INFO
+}
+
+enum NotifyType{
+  USER_INFO
+  USER_ALERT
+  FARM_INFO
+  FARM_ALERT
+  POND_INFO
+  POND_ALERT
+  DEVICE_INFO
+  DEVICE_ALERT
+  SYSTEM_INFO
+  SYSTEM_ALERT
+  ADMIN_INFO
+  ADMIN_ALERT
+  OTHERS
+}
+
+enum NofiticationStatus{
+  ACTIVE
+  READ
+  EXPIRED
+}
+
 model Notification {
   id         Int       @id @default(autoincrement())
   user       Users     @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId     String
-  type       String
+  type       NotificationType @default(INFO)
   farm       Farms?    @relation(fields: [farmId], references: [id])
   farmId     String?
   pond       Ponds?    @relation(fields: [pondId], references: [id])
   pondId     String?
-  notifyType String
+  notifyType NotifyType
   title      String
   message    String
-  severity   String
+  status     NofiticationStatus  @default(ACTIVE)
+  severity   NotificationSeverity @default(LOW)
   expiresAt  DateTime?
   createdAt  DateTime
 }

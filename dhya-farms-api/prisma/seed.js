@@ -554,86 +554,84 @@ const farm2Ponds = createdPonds.filter(pond => pond.farmId === farm2.id);
 const randomPond1 = farm1Ponds.length > 0 ? farm1Ponds[Math.floor(Math.random() * farm1Ponds.length)] : null;
 const randomPond2 = farm2Ponds.length > 0 ? farm2Ponds[Math.floor(Math.random() * farm2Ponds.length)] : null;
 
-// Create notifications according to the schema requirements
 const notifications = [
-  // User-only notifications (userId is required, farmId and pondId are optional)
   {
     userId: admin.id,
-    type: 'alert',
+    type: 'ALERT',
     farmId: null,
     pondId: null,
-    notifyType: 'user_alert',
+    notifyType: 'USER_ALERT',
     title: 'Account Security',
     message: 'Please update your password',
-    severity: 'high',
-    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48 hours from now
+    status: 'ACTIVE',
+    severity: 'HIGH',
+    expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
     createdAt: new Date()
   },
   {
     userId: admin.id,
-    type: 'info',
+    type: 'INFO',
     farmId: null,
     pondId: null,
-    notifyType: 'user_info',
+    notifyType: 'USER_INFO',
     title: 'Welcome',
     message: 'Welcome to Dhya Aqua! Complete your profile setup.',
-    severity: 'low',
-    expiresAt: new Date(Date.now() + 168 * 60 * 60 * 1000), // 7 days from now
+    status: 'ACTIVE',
+    severity: 'LOW',
+    expiresAt: new Date(Date.now() + 168 * 60 * 60 * 1000),
     createdAt: new Date()
   },
-
-  // Farm-related notifications (userId is still required)
   {
-    userId: admin.id, // Must include userId
-    type: 'alert',
+    userId: admin.id,
+    type: 'ALERT',
     farmId: farm2.id,
     pondId: null,
-    notifyType: 'farm_alert',
+    notifyType: 'FARM_ALERT',
     title: 'Weather Warning',
     message: 'Heavy rain expected in next 24 hours',
-    severity: 'high',
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours from now
+    status: 'ACTIVE',
+    severity: 'HIGH',
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
     createdAt: new Date()
   },
   {
-    userId: admin.id, // Must include userId
-    type: 'info',
+    userId: admin.id,
+    type: 'INFO',
     farmId: farm2.id,
     pondId: null,
-    notifyType: 'farm_info',
+    notifyType: 'FARM_INFO',
     title: 'Farm Maintenance',
     message: 'Monthly equipment maintenance due',
-    severity: 'low',
-    expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000), // 3 days from now
+    status: 'ACTIVE',
+    severity: 'LOW',
+    expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000),
     createdAt: new Date()
   },
-
-  // Pond-related notifications (userId is still required)
   ...(randomPond2 ? [
     {
-      userId: admin.id, // Must include userId
-      type: 'alert',
-      farmId: farm2.id, // Added farmId for context
+      userId: admin.id,
+      type: 'ALERT',
+      farmId: farm2.id,
       pondId: randomPond2.id,
-      notifyType: 'pond_alert',
+      notifyType: 'POND_ALERT',
       title: 'Water Quality Issue',
       message: 'Ammonia levels are high in Pond B.',
-      severity: 'medium',
-      expiresAt: new Date(Date.now() + 36 * 60 * 60 * 1000), // 36 hours from now
+      status: 'ACTIVE',
+      severity: 'MEDIUM',
+      expiresAt: new Date(Date.now() + 36 * 60 * 60 * 1000),
       createdAt: new Date()
     }
   ] : []),
-  
-  // Add notifications for dharsan user as well
   {
     userId: dharsan.id,
-    type: 'info',
+    type: 'INFO',
     farmId: farm1.id,
     pondId: randomPond1 ? randomPond1.id : null,
-    notifyType: 'farm_info',
+    notifyType: 'FARM_INFO',
     title: 'Feed Schedule Update',
     message: 'Feed schedule has been updated for all ponds',
-    severity: 'low',
+    status: 'ACTIVE',
+    severity: 'LOW',
     expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
     createdAt: new Date()
   }
@@ -648,13 +646,6 @@ for (const notification of notifications) {
     console.log(`✅ Created notification: ${notification.title}`);
   } catch (error) {
     console.error(`❌ Failed to create notification: ${error.message}`);
-    if (error.message.includes('Unknown')) {
-      const notificationModel = await prisma.$queryRaw`
-        SELECT column_name FROM information_schema.columns 
-        WHERE table_name = 'Notification'
-      `;
-      console.log('Available Notification fields:', notificationModel);
-    }
   }
 }
 
