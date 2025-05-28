@@ -312,8 +312,8 @@ async function authRoutes(fastify, options) {
                   tenantId: updatedUser.tenantId || '',
                   status: 'ACTIVE',
                   trialPeriod: plan.trialPeriod || 0,
-                  startDate: new Date(),
-                  endDate: new Date(),
+                  // startDate: new Date(),
+                  // endDate: new Date(),
                   paymentInfo: JSON.stringify({
                     type: 'new',
                     planAmount: plan.amount,
@@ -408,8 +408,8 @@ async function authRoutes(fastify, options) {
                   tenantId: user.tenantId || '',
                   status: 'ACTIVE',
                   trialPeriod: plan.trialPeriod || 0,
-                  startDate: new Date(),
-                  endDate: new Date(),
+                  // startDate: new Date(),
+                  // endDate: new Date(),
                   paymentInfo: JSON.stringify({
                     type: 'new',
                     planAmount: plan.amount,

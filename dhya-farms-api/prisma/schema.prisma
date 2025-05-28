@@ -501,8 +501,8 @@ model Subcription {
   planId      Int
   plan        Plan               @relation(fields: [planId], references: [id])
   amount      Float
-  startDate   DateTime
-  endDate     DateTime
+  startDate   DateTime?
+  endDate     DateTime?
   tenantId    String
   status      SubscriptionStatus
   trialPeriod Int                @default(0)
@@ -517,8 +517,8 @@ model SubcriptionHistory {
   userId      String
   planId      Int
   amount      Float
-  startDate   DateTime
-  endDate     DateTime
+  startDate   DateTime?
+  endDate     DateTime?
   tenantId    String
   trialPeriod Int       @default(0)
   paymentInfo String?
