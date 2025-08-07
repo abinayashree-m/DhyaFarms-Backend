@@ -51,6 +51,7 @@ async function farmRoutes(fastify, options) {
                 temp_c: { type: 'number' },
                 total: { type: 'number' },
                 devices: { type: 'number' },
+                updatedAt: { type: 'string' },
               },
             },
             fish: {
@@ -65,6 +66,7 @@ async function farmRoutes(fastify, options) {
                   fcr: { type: 'number' },
                   feedToday: { type: 'number' },
                   daysInCycle: { type: 'number' },
+                  lastFeed: { type: 'string' },
                 },
               },
             },
@@ -86,6 +88,7 @@ async function farmRoutes(fastify, options) {
     },
     handler: async (request, reply) => {
       const { farmId } = request.params;
+      let latestUpdatedAt = null; 
 
       try {
         const ponds = await prisma.Ponds.findMany({
@@ -116,22 +119,36 @@ async function farmRoutes(fastify, options) {
             tempCount++;
           }
 
+          if (!latestUpdatedAt || new Date(pond.updatedAt) > new Date(latestUpdatedAt)) {
+            latestUpdatedAt = pond.updatedAt;
+            
+          }
+
           const pondDeviceCount = pond.devices?.length || 0;
           totalDevices += pondDeviceCount;
+
+          const today = new Date();
+          const lastFeed = pond.lastFeed ? new Date(pond.lastFeed) : today;
+          const numOfDays = Math.floor((today - lastFeed) / (1000 * 60 * 60 * 24));
+          
+          const growthRate = (numOfDays > 0) ? pond.avgWeight / numOfDays : pond.growthRate;
 
           fish.push({
             species: pond.species,
             avgWeight: pond.avgWeight,
-            growthRate: pond.growthRate,
+            growthRate: growthRate,
             totalStock: pond.totalStock,
             fcr: pond.fcr,
             feedToday: pond.feedToday,
             daysInCycle: pond.daysInCycle,
+            lastFeed: pond.lastFeed,
+            
           });
         }
 
         const avgDO = doCount ? doSum / doCount : 0;
         const avgTemp = tempCount ? tempSum / tempCount : 0;
+      
 
         const response = {
           pond: {
@@ -139,9 +156,11 @@ async function farmRoutes(fastify, options) {
             temp_c: parseFloat(avgTemp.toFixed(2)),
             total: ponds.length,
             devices: totalDevices,
+            updatedAt: latestUpdatedAt || null, 
           },
           fish: fish,
         };
+        
 
         return reply.send(response);
       } catch (error) {
@@ -164,7 +183,7 @@ async function farmRoutes(fastify, options) {
             type: 'object',
             properties: {
               id: { type: 'string' },
-              name: { type: 'string' },
+              name: { type: 'string' }, 
               farmType: { type: 'string' },
             },
           },
@@ -231,10 +250,31 @@ async function farmRoutes(fastify, options) {
       },
     },
     handler: async (req, reply) => {
-      const farms = await prisma.Farms.findMany({
+      let farms = await prisma.Farms.findMany({
         where: { ownerId: req.user.id },
         orderBy: { createdAt: 'asc' },
       });
+
+
+      if (!farms || farms.length === 0) {
+        const associations = await prisma.UserFarmAssociation.findMany({
+          where: { userId: req.user.id },
+          select: { farmId: true }
+        });
+        if (!associations || associations.length === 0) {
+          return [];
+        }
+        const farmIds = associations.map(a => a.farmId);
+        farms = await prisma.Farms.findMany({
+          where: { id: { in: farmIds } },
+          orderBy: { createdAt: 'asc' }
+        });
+        if (!farms || farms.length === 0) {
+          return [];
+        }
+      }
+
+
       return farms;
     },
   });
@@ -358,6 +398,11 @@ async function farmRoutes(fastify, options) {
     handler: async (req, reply) => {
       const { name, size, type, watersrc, latitude, longitude, location, notes, device } = req.body;
 
+      // Check if user has FARMER-ADMIN role
+      if (!req.user || req.user.role !== 'FARMER-ADMIN') {
+        return reply.code(403).send({ message: 'Only FARMER-ADMIN can create farms' });
+      }
+
       const farm = await prisma.Farms.create({
         data: {
           // id: `farm_${uuidv4().split('-')[0]}`,
@@ -376,8 +421,6 @@ async function farmRoutes(fastify, options) {
       return farm;
     },
   });
-
-
 }
 
 

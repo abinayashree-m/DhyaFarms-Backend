@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "node server.js",
-    "migrate": "node ./node_modules/prisma/build/index.js migrate dev --name init",
+    "migrate": "node ./node_modules/prisma/build/index.js migrate deploy",
     "seed": "node ./node_modules/prisma/build/index.js db seed",
-    "setup": "npm run migrate && npm run seed && npm run dev"
+    "start": "node server.js",
+    "setup": "npm run dev"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -31,6 +32,7 @@
     "fastify-jwt": "^4.1.3",
     "fastify-plugin": "^5.0.1",
     "fastify-swagger": "^5.1.1",
+    "handlebars": "^4.7.8",
     "jsonwebtoken": "^9.0.2",
     "nodemailer": "^6.10.1",
     "request": "^2.88.2",

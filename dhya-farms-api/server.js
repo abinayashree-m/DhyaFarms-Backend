@@ -24,6 +24,8 @@ import deviceRoutes from './routes/device.js';
 import userRoutes from './routes/user.js';
 import hubRoutes from './routes/hub.js';
 import weatherTrends from './routes/trends.js'; 
+import notificationRoutes from './routes/notification.js';
+import healthRoutes from './routes/health.js';
 
 
 // ✅ Fastify Instance
@@ -38,11 +40,16 @@ const fastify = Fastify({
     await fastify.register(cors, {
       origin: [
         'http://localhost:5173',
+        'https://dhya.in',
+        'https://dhya.co.in',
+        'https://www.dhya.in',
+        'https://www.dhya.co.in',
         'https://dhya-farms-front-end.vercel.app',
-        'http://192.168.0.102',
+        'http://192.168.0.2',
         'https://dhyafarms-backend.onrender.com'
       ],
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     });
 
     // ✅ Plugins
@@ -61,6 +68,8 @@ const fastify = Fastify({
     await fastify.register(userRoutes);
     await fastify.register(hubRoutes);
     await fastify.register(weatherTrends); 
+    await fastify.register(notificationRoutes);
+    await fastify.register(healthRoutes);
 
     // ✅ Health route
     fastify.get('/', async () => {

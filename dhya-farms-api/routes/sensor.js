@@ -379,6 +379,8 @@ async function sensorRoutes(fastify, options) {
 
                 updateData.lastFeed = today;
                 updateData.growthRate = growthRate;
+                updateData.feedToday = pond.fish.feed_today;
+                updateData.fcr = pond.fish.feed_today / pond.fish.avg_weight;
               }
 
             
