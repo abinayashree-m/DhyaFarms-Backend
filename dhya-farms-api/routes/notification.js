@@ -6,7 +6,7 @@ async function notificationRoutes(fastify, options) {
     fastify.get('/notifications/farm',{
         schema:{
             tags: ['Notifications'],
-            summary: 'Get Farm Notifications',
+            summary: 'Get Farms Notifications',
             security: [{ bearerAuth: [] }],
             querystring: {
                 type: 'object',
